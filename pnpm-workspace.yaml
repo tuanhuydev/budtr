@@ -1,2 +1,5 @@
 onlyBuiltDependencies:
   - unrs-resolver
+allowBuilds:
+  core-js: true
+  unrs-resolver: true
