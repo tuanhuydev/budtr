@@ -99,6 +99,8 @@ const RootSx: SxProps = {
   display: 'flex',
   flexDirection: 'column',
   gap: 2,
+  // The shell leaves the space under the app to us, so it scrolls with content.
+  pb: 'var(--app-frame-bottom, 0px)',
 };
 
 const ContentCardSx: SxProps = {
