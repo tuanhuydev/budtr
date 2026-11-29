@@ -215,9 +215,9 @@ export const TransactionLanding = () => {
           display='flex'
           gap={{ xs: 2, md: 4 }}
           sx={{ width: '100%' }}
-          alignItems={{ md: 'center', xs: 'flex-start' }}
+          alignItems={{ md: 'center', xs: 'stretch' }}
           flexDirection={{ xs: 'column-reverse', md: 'row' }}
-          flexWrap={'wrap'}
+          flexWrap={{ xs: 'nowrap', md: 'wrap' }}
         >
           <Tooltip
             title={

@@ -1,5 +1,4 @@
 import { Box, SxProps, Typography } from '@mui/material';
-import { grey } from '@mui/material/colors';
 
 import { useBudgetVsActual } from '@/hooks/api/useCharts';
 import { useBudtrTranslation } from '@/hooks/useI18n';
@@ -36,7 +35,7 @@ const BudgetVsActualInner = () => {
           {t('insights.budgetVsActual')}
         </Typography>
         <Box sx={EmptyStateSx}>
-          <Typography variant='body2' sx={{ color: grey[500] }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('overview.noData')}
           </Typography>
         </Box>
@@ -52,7 +51,7 @@ const BudgetVsActualInner = () => {
           <Typography
             component='span'
             variant='caption'
-            sx={{ ml: 1, color: grey[500] }}
+            sx={{ ml: 1, color: 'text.secondary' }}
           >
             {data.month}
           </Typography>
@@ -76,7 +75,7 @@ const BudgetVsActualInner = () => {
               <Box sx={RowHeaderSx}>
                 <Typography
                   variant='body2'
-                  sx={{ color: grey[700], fontWeight: 500 }}
+                  sx={{ color: 'text.primary', fontWeight: 500 }}
                 >
                   {t(`categories.${item.category}`)}
                 </Typography>
@@ -114,7 +113,7 @@ const BudgetVsActualInner = () => {
               </Box>
 
               <Box sx={BarLabelSx}>
-                <Typography variant='caption' sx={{ color: grey[400] }}>
+                <Typography variant='caption' sx={{ color: 'text.secondary' }}>
                   {item.actual.toLocaleString()} /{' '}
                   {item.budgeted.toLocaleString()}
                 </Typography>
@@ -137,8 +136,9 @@ export const BudgetVsActual = () => (
 const ContainerSx: SxProps = {
   width: { xs: '100%', md: 420 },
   height: 400,
-  background: 'white',
-  border: `solid 1px ${grey[200]}`,
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: 'divider',
   borderRadius: 2,
   p: 2,
   display: 'flex',
@@ -183,7 +183,7 @@ const RowHeaderSx: SxProps = {
 const BarTrackSx: SxProps = {
   position: 'relative',
   height: 8,
-  bgcolor: grey[200],
+  bgcolor: 'divider',
   borderRadius: '4px',
   overflow: 'hidden',
 };

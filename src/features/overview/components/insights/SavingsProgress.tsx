@@ -28,19 +28,19 @@ const SavingsProgressInner = () => {
           id: 'income',
           label: t('transactions.INCOME'),
           data: data.data.map(d => d.income),
-          color: '#16A34A',
+          color: '#0E6638',
         },
         {
           id: 'expense',
           label: t('transactions.EXPENSE'),
           data: data.data.map(d => d.expenses),
-          color: '#DC2626',
+          color: '#C42C32',
         },
         {
           id: 'savings',
           label: t('insights.savings'),
           data: data.data.map(d => d.savings),
-          color: '#2563EB',
+          color: '#1E459C',
         },
       ].map(s => ({ ...s, valueFormatter: fullAmount })),
     };

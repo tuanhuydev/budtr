@@ -1,183 +1,323 @@
+import ChevronDownIcon from '@mui/icons-material/ExpandMore';
+import MoreIcon from '@mui/icons-material/MoreHoriz';
 import {
   Box,
-  CircularProgress,
-  LinearProgress,
+  Drawer,
+  IconButton,
+  Popover,
   Skeleton,
   SxProps,
-  Typography,
+  useMediaQuery,
 } from '@mui/material';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 
-import { tabularNums, TOUCH } from '@/configs/theme';
-import { useSavingsProgress } from '@/hooks/api/useCharts';
+import { tabularNums } from '@/configs/theme';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { PeriodSummary } from '@/hooks/usePeriodSummary';
+import { visuallyHidden } from '@/utils/visuallyHidden';
 
-interface HeaderStatsProps {
+import { PeriodMenu } from './PeriodMenu';
+import { PeriodPills, PeriodPillsProps } from './PeriodPills';
+
+interface HeaderStatsProps extends PeriodPillsProps {
   summary: PeriodSummary | null;
   loading: boolean;
+  savingsRate?: number;
+  savingsLoading: boolean;
 }
 
 const DASH = '—';
 
-const Stat = ({
-  label,
-  loading,
-  children,
-}: {
-  label: string;
-  loading?: boolean;
-  children: ReactNode;
-}) => (
-  <Box sx={{ minWidth: 0 }}>
-    <Typography variant='overline' color='text.secondary' component='div'>
-      {label}
-    </Typography>
-    {loading ? (
-      <Skeleton variant='text' width={96} height={28} />
-    ) : (
-      <Box sx={ValueRowSx}>{children}</Box>
-    )}
+// Tiers follow the width of the strip itself (the shell slot), not the window.
+const MEDIUM = '@container (min-width: 280px)';
+const WIDE = '@container (min-width: 640px)';
+
+const Muted = ({ children }: { children: ReactNode }) => (
+  <Box component='span' sx={MutedSx}>
+    {children}
   </Box>
 );
 
-export const HeaderStats = ({ summary, loading }: HeaderStatsProps) => {
+const Value = ({
+  loading,
+  error,
+  children,
+}: {
+  loading: boolean;
+  error?: boolean;
+  children: ReactNode;
+}) =>
+  loading ? (
+    <Skeleton variant='text' width={48} />
+  ) : (
+    <Box
+      component='span'
+      sx={{ ...ValueSx, color: error ? 'error.main' : 'text.primary' }}
+    >
+      {children}
+    </Box>
+  );
+
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <Box sx={RowSx}>
+    <Muted>{label}</Muted>
+    <Box sx={RowValueSx}>{children}</Box>
+  </Box>
+);
+
+export const HeaderStats = ({
+  summary,
+  loading,
+  savingsRate,
+  savingsLoading,
+  ...periodProps
+}: HeaderStatsProps) => {
   const { t } = useBudtrTranslation();
-  const { data: savings, isLoading: savingsLoading } = useSavingsProgress();
-  const hasExpenses = !!summary && summary.fixedShare !== null;
-  const rate = savings?.projectedSavingsRate;
-  const rateNegative = rate !== undefined && rate < 0;
-  const ring = Math.min(100, Math.max(0, rate ?? 0));
+  const phone = useMediaQuery('(max-width: 599.95px)');
+  const [anchor, setAnchor] = useState<null | HTMLElement>(null);
+  const close = () => setAnchor(null);
+
+  const fixed = summary?.fixedShare ?? null;
+  const top = summary?.topCategory ?? null;
+  const rateNegative = savingsRate !== undefined && savingsRate < 0;
+
+  const spent = summary ? (
+    <>
+      {summary.spent.toLocaleString()} <Muted>{summary.currency}</Muted>
+    </>
+  ) : (
+    DASH
+  );
+  const rate = savingsRate !== undefined ? `${savingsRate.toFixed(1)}%` : DASH;
+  const category = top ? t(`categories.${top.category}`) : DASH;
+
+  const details = (
+    <Box sx={PanelSx}>
+      <PeriodPills {...periodProps} />
+      <Row label={t('overview.spent')}>
+        <Value loading={loading}>{spent}</Value>
+      </Row>
+      <Row label={t('overview.fixedVariable')}>
+        <Value loading={loading}>
+          {fixed === null ? DASH : `${fixed}% / ${100 - fixed}%`}
+        </Value>
+      </Row>
+      <Row label={t('overview.topCategory')}>
+        <Value loading={loading}>
+          {category} {top && <Muted>{top.share.toFixed(1)}%</Muted>}
+        </Value>
+      </Row>
+      <Box sx={SavingsRowSx}>
+        <Row
+          label={`${t('overview.savingsRate')} (${t('insights.projected')})`}
+        >
+          <Value loading={savingsLoading} error={rateNegative}>
+            {rate}
+          </Value>
+        </Row>
+      </Box>
+    </Box>
+  );
 
   return (
-    <Box sx={GridSx}>
-      <Stat label={t('overview.spent')} loading={loading}>
-        {summary ? (
-          <>
-            <Typography sx={ValueSx}>
-              {summary.spent.toLocaleString()}
-            </Typography>
-            <Typography sx={MutedSx}>{summary.currency}</Typography>
-          </>
-        ) : (
-          <Typography sx={ValueSx}>{DASH}</Typography>
-        )}
-      </Stat>
-
-      <Stat label={t('overview.fixedVariable')} loading={loading}>
-        {hasExpenses ? (
-          <>
-            <Typography sx={ValueSx}>
-              {summary.fixedShare}% / {100 - (summary.fixedShare ?? 0)}%
-            </Typography>
-            <LinearProgress
-              variant='determinate'
-              value={summary.fixedShare ?? 0}
-              aria-label={`${t('overview.fixedLabel')} ${summary.fixedShare}%`}
-              sx={BarSx}
-            />
-          </>
-        ) : (
-          <Typography sx={ValueSx}>{DASH}</Typography>
-        )}
-      </Stat>
-
-      <Stat label={t('overview.savingsRate')} loading={savingsLoading}>
-        {rate !== undefined ? (
-          <>
-            <Typography
-              sx={{
-                ...ValueSx,
-                color: rateNegative ? 'error.main' : 'text.primary',
-              }}
-            >
-              {rate.toFixed(1)}%
-            </Typography>
-            <Typography sx={MutedSx}>{t('insights.projected')}</Typography>
-            <Box sx={RingSx} aria-hidden>
-              <CircularProgress
-                variant='determinate'
-                value={100}
-                size={20}
-                thickness={5}
-                sx={{ color: 'divider', position: 'absolute' }}
-              />
-              <CircularProgress
-                variant='determinate'
-                value={rateNegative ? 0 : ring}
-                size={20}
-                thickness={5}
-                sx={{ color: 'primary.main', position: 'absolute' }}
-              />
+    <Box sx={RootSx}>
+      <Box sx={StripSx}>
+        <Box sx={PeriodSx}>
+          <PeriodMenu {...periodProps} />
+        </Box>
+        <Box sx={SpentSx}>
+          <Box component='span' sx={SpentLabelSx}>
+            <Muted>{t('overview.spent')}</Muted>
+          </Box>
+          <Value loading={loading}>{spent}</Value>
+        </Box>
+        <Box sx={WideOnlySx}>
+          <Muted>{t('overview.fixedLabel')}</Muted>
+          <Value loading={loading}>{fixed === null ? DASH : `${fixed}%`}</Value>
+        </Box>
+        <Box sx={WideOnlySx}>
+          <Muted>{t('overview.top')}</Muted>
+          <Value loading={loading}>{category}</Value>
+        </Box>
+        <Box sx={DividerSx} />
+        <Box sx={SavingsSx} title={t('insights.projected')}>
+          <Muted>{t('insights.savings')}</Muted>
+          <Value loading={savingsLoading} error={rateNegative}>
+            {rate}
+          </Value>
+        </Box>
+        <Box sx={MoreSx}>
+          <IconButton
+            sx={MoreButtonSx}
+            aria-label={t('overview.moreStats')}
+            aria-haspopup='dialog'
+            aria-expanded={Boolean(anchor)}
+            onClick={e => setAnchor(e.currentTarget)}
+          >
+            <Box component='span' sx={DotsSx}>
+              <MoreIcon sx={IconSx} />
             </Box>
-          </>
-        ) : (
-          <Typography sx={ValueSx}>{DASH}</Typography>
-        )}
-      </Stat>
+            <Box component='span' sx={ChevronSx}>
+              <ChevronDownIcon sx={IconSx} />
+            </Box>
+          </IconButton>
+        </Box>
+      </Box>
 
-      <Stat label={t('overview.topCategory')} loading={loading}>
-        {summary?.topCategory ? (
-          <>
-            <Typography sx={ValueSx}>
-              {t(`categories.${summary.topCategory.category}`)}
-            </Typography>
-            <Typography sx={MutedSx}>
-              {summary.topCategory.share.toFixed(1)}%
-            </Typography>
-          </>
-        ) : (
-          <Typography sx={ValueSx}>{DASH}</Typography>
-        )}
-      </Stat>
+      {phone ? (
+        <Drawer
+          anchor='bottom'
+          open={Boolean(anchor)}
+          onClose={close}
+          slotProps={{ paper: { sx: SheetSx } }}
+        >
+          <Box component='h2' sx={visuallyHidden}>
+            {t('overview.moreStats')}
+          </Box>
+          {details}
+        </Drawer>
+      ) : (
+        <Popover
+          open={Boolean(anchor)}
+          anchorEl={anchor}
+          onClose={close}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          slotProps={{ paper: { sx: { width: 320 } } }}
+        >
+          {details}
+        </Popover>
+      )}
     </Box>
   );
 };
 
 // Styles
-const GridSx: SxProps = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: '20px 24px',
-  '@container (min-width: 960px)': {
-    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-    columnGap: 5,
+const RootSx: SxProps = {
+  flex: 1,
+  minWidth: 0,
+  containerType: 'inline-size',
+};
+
+const StripSx: SxProps = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  gap: 1.5,
+  minHeight: 32,
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+};
+
+const itemSx = {
+  alignItems: 'baseline',
+  gap: 0.5,
+};
+
+const PeriodSx: SxProps = {
+  display: 'none',
+  [MEDIUM]: { display: 'flex' },
+};
+
+const SpentSx: SxProps = {
+  ...itemSx,
+  display: 'none',
+  [MEDIUM]: { display: 'flex' },
+};
+
+const SpentLabelSx: SxProps = {
+  display: 'none',
+  [WIDE]: { display: 'inline' },
+};
+
+const WideOnlySx: SxProps = {
+  ...itemSx,
+  display: 'none',
+  [WIDE]: { display: 'flex' },
+};
+
+const DividerSx: SxProps = {
+  display: 'none',
+  width: '1px',
+  height: 20,
+  bgcolor: 'divider',
+  [WIDE]: { display: 'block' },
+};
+
+// Narrower than this and the period, spent and savings no longer fit together.
+const SavingsSx: SxProps = {
+  ...itemSx,
+  display: 'none',
+  '@container (min-width: 380px)': { display: 'flex' },
+};
+
+const MoreSx: SxProps = {
+  display: 'flex',
+  [WIDE]: { display: 'none' },
+};
+
+// Same box, colour and full-bar-height hit area as the shell's own buttons.
+const MoreButtonSx: SxProps = {
+  position: 'relative',
+  width: 32,
+  height: 32,
+  borderRadius: 1,
+  color: 'text.primary',
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    inset: '-6px -4px',
   },
 };
 
-const ValueRowSx: SxProps = {
+const IconSx: SxProps = { fontSize: 20 };
+
+const DotsSx: SxProps = {
   display: 'flex',
-  alignItems: 'center',
-  flexWrap: 'wrap',
-  columnGap: 1,
-  rowGap: 0.5,
+  [MEDIUM]: { display: 'none' },
 };
 
-const ValueSx: SxProps = {
-  fontSize: 20,
-  lineHeight: '28px',
-  fontWeight: 500,
-  ...tabularNums,
-  [TOUCH]: { fontSize: 22, lineHeight: '30px' },
+const ChevronSx: SxProps = {
+  display: 'none',
+  [MEDIUM]: { display: 'flex' },
 };
 
 const MutedSx: SxProps = {
-  fontSize: 14,
-  lineHeight: '20px',
+  fontSize: 12,
   color: 'text.secondary',
-  [TOUCH]: { fontSize: 16, lineHeight: '22px' },
 };
 
-const BarSx: SxProps = {
-  width: 56,
-  height: 8,
-  borderRadius: 4,
-  bgcolor: '#C5CCD2',
-  '& .MuiLinearProgress-bar': { bgcolor: 'primary.main', borderRadius: 4 },
+const ValueSx: SxProps = {
+  fontSize: 13,
+  fontWeight: 500,
+  ...tabularNums,
 };
 
-const RingSx: SxProps = {
-  position: 'relative',
-  width: 20,
-  height: 20,
+const PanelSx: SxProps = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1,
+  p: 2,
+};
+
+const RowSx: SxProps = {
+  display: 'flex',
+  alignItems: 'baseline',
+  justifyContent: 'space-between',
+  gap: 2,
+};
+
+const RowValueSx: SxProps = {
+  textAlign: 'right',
+};
+
+const SavingsRowSx: SxProps = {
+  pt: 1,
+  borderTop: '1px solid',
+  borderColor: 'divider',
+};
+
+const SheetSx: SxProps = {
+  borderRadius: '12px 12px 0 0',
+  pb: 'env(safe-area-inset-bottom, 0px)',
 };

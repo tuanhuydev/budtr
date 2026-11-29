@@ -463,5 +463,5 @@ const actionButtonsContainerSx: SxProps = {
 
 const createAnotherSx: SxProps = {
   mr: 1,
-  '& .MuiFormControlLabel-label': { fontSize: '0.875rem' },
+  '& .MuiFormControlLabel-label': { fontSize: 13 },
 };

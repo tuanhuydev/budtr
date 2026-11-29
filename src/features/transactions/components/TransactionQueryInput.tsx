@@ -166,5 +166,5 @@ const chipColor = (
 const rootSx = {
   flex: 1,
   minWidth: { xs: '100%', md: 320 },
-  '& .MuiOutlinedInput-root': { backgroundColor: 'white' },
+  '& .MuiOutlinedInput-root': { backgroundColor: 'background.paper' },
 };

@@ -11,12 +11,20 @@ import { OverviewLanding } from './features/overview/OverviewLanding';
 import { TransactionLanding } from './features/transactions/TransactionLanding';
 import { useBudtrTranslation } from './hooks/useI18n';
 import { getStorage, initStorage } from './utils/storage';
+import { visuallyHidden } from './utils/visuallyHidden';
 
 const TAB_IDS = ['overview', 'transactions', 'asset'] as const;
 
 const readStoredTab = () => getStorage(TAB_IDS.length).get('activeTab');
 
-const Content: React.FC = () => {
+interface AppProps {
+  /** Capability the shell issues for budtr's storage slice. */
+  storageGrant?: string;
+  /** Appbar element the shell lends the mounted app. */
+  appBarSlot?: HTMLElement | null;
+}
+
+const Content: React.FC<Pick<AppProps, 'appBarSlot'>> = ({ appBarSlot }) => {
   const { t } = useBudtrTranslation();
   const [activeTab, setActiveTab] = useState<number>(readStoredTab);
   // Panels mount on first visit and stay mounted afterwards.
@@ -46,7 +54,10 @@ const Content: React.FC = () => {
 
   return (
     <Box sx={RootSx}>
-      <BudtrHeader />
+      <Box component='h1' sx={visuallyHidden}>
+        Budtr
+      </Box>
+      <BudtrHeader slot={appBarSlot} />
       <Paper variant='outlined' sx={ContentCardSx}>
         <PageTabs
           tabs={tabs}
@@ -69,17 +80,12 @@ const Content: React.FC = () => {
   );
 };
 
-interface AppProps {
-  /** Capability the shell issues for budtr's storage slice. */
-  storageGrant?: string;
-}
-
-const App: React.FC<AppProps> = ({ storageGrant }) => {
+const App: React.FC<AppProps> = ({ storageGrant, appBarSlot }) => {
   initStorage(storageGrant);
   return (
     <QueryProvider>
       <ThemeProvider>
-        <Content />
+        <Content appBarSlot={appBarSlot} />
       </ThemeProvider>
     </QueryProvider>
   );
