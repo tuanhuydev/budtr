@@ -112,7 +112,7 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
         styleOverrides: {
           outlined: ({ theme }) => ({
             border: `1px solid ${theme.palette.divider}`,
-            // Matches the radius of the shell's app frame.
+            // Matches the shell's card radius.
             borderRadius: 16,
           }),
         },
