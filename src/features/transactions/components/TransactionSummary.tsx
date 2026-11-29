@@ -1,5 +1,4 @@
 import { Box, SxProps, Typography } from '@mui/material';
-import { grey } from '@mui/material/colors';
 import { useMemo } from 'react';
 
 import { useBudtrTranslation } from '@/hooks/useI18n';
@@ -60,7 +59,7 @@ export const TransactionSummary = ({
           {t('transactions.summary')}
         </Typography>
         <Box sx={EmptyStateSx}>
-          <Typography variant='body2' sx={{ color: grey[500] }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('overview.noTransactions')}
           </Typography>
         </Box>
@@ -77,7 +76,7 @@ export const TransactionSummary = ({
       {/* Totals */}
       <Box sx={TotalsSx}>
         <Box sx={TotalRowSx}>
-          <Typography variant='body2' sx={{ color: grey[600] }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('transactions.totalIncome')}
           </Typography>
           <Typography variant='body2' sx={{ fontWeight: 600, color: 'green' }}>
@@ -85,7 +84,7 @@ export const TransactionSummary = ({
           </Typography>
         </Box>
         <Box sx={TotalRowSx}>
-          <Typography variant='body2' sx={{ color: grey[600] }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('transactions.totalExpense')}
           </Typography>
           <Typography variant='body2' sx={{ fontWeight: 600, color: 'red' }}>
@@ -152,8 +151,9 @@ const CategoryListSx: SxProps = {
 const ContainerSx: SxProps = {
   width: { xs: '100%', md: 300 },
   height: 400,
-  background: 'white',
-  border: `solid 1px ${grey[200]}`,
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: 'divider',
   borderRadius: 2,
   p: 2,
   display: 'flex',
@@ -162,7 +162,7 @@ const ContainerSx: SxProps = {
 
 const TitleSx: SxProps = {
   mb: 1.5,
-  color: grey[600],
+  color: 'text.secondary',
 };
 
 const EmptyStateSx: SxProps = {
@@ -185,7 +185,8 @@ const TotalRowSx: SxProps = {
 };
 
 const DividerSx: SxProps = {
-  borderTop: `1px solid ${grey[300]}`,
+  borderTop: '1px solid',
+  borderColor: 'divider',
   my: 0.5,
 };
 

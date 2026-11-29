@@ -1,17 +1,20 @@
 import { createTheme, Theme } from '@mui/material/styles';
 
+// Mirrors the shell's design system: the --ds-slate-* tokens and the primary of
+// its MUI theme (mfex-shell theme.css and CustomThemeProvider). Copied as hex
+// because MUI cannot do colour maths on CSS variables.
 // Only theme.ts and chartTheme.ts read these directly. Components use the
 // standard palette keys so exposed widgets work outside Budtr's ThemeProvider.
 export const neutral = {
   0: '#FFFFFF',
-  50: '#F7F8F9', // page background
-  100: '#EEF0F2', // wash, gridlines, idle fills
-  200: '#E1E5E8', // borders and dividers
-  400: '#8A96A0', // decorative only, fails text contrast
-  500: '#7B8794', // large decorative text only
-  600: '#5F6C77', // muted text, inactive tabs
-  700: '#4F5D68', // secondary text
-  900: '#172733', // primary
+  50: '#F4F6F9', // page background
+  100: '#E8ECF1', // wash, gridlines, idle fills
+  200: '#D3DAE3', // borders and dividers
+  400: '#8595A8', // decorative only, fails text contrast
+  500: '#5E7085', // large decorative text only
+  600: '#5E7085', // muted text, inactive tabs
+  700: '#344253', // secondary text
+  900: '#1A2733', // text
 };
 
 export const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const;
@@ -29,9 +32,9 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
       mode,
       primary: isLight
         ? {
-            main: neutral[900],
-            light: '#2B3C47',
-            dark: '#0F1A22',
+            main: '#172733',
+            light: '#45525B',
+            dark: '#101B23',
             contrastText: '#FFFFFF',
           }
         : {
@@ -44,9 +47,9 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
         main: neutral[600],
         contrastText: '#FFFFFF',
       },
-      success: { main: '#16A34A' },
-      error: { main: '#DC2626', dark: '#B91C1C' },
-      info: { main: '#2563EB' },
+      success: { main: '#0E6638' },
+      error: { main: '#C42C32', dark: '#A02127' },
+      info: { main: '#1E459C' },
       warning: { main: '#D97706' },
       divider,
       background: isLight
@@ -58,74 +61,47 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
     },
     shape: { borderRadius: 8 },
     typography: {
-      fontFamily: '"Roboto","Helvetica","Arial",sans-serif',
+      // The host sets the font. Without this MUI falls back to Roboto.
+      fontFamily: 'inherit',
+      // Sizes and line heights follow the Figma MFEX text styles:
+      // display 115%, body 150%, label 130%.
       h1: {
         fontSize: 28,
-        lineHeight: '36px',
+        lineHeight: 1.15,
         fontWeight: 600,
         letterSpacing: '-0.01em',
       },
-      h2: {
-        fontSize: 20,
-        lineHeight: '28px',
-        fontWeight: 600,
-      },
-      h3: {
-        fontSize: 16,
-        lineHeight: '24px',
-        fontWeight: 600,
-      },
-      // Defined explicitly (MUI defaults are 24/20px) so the touch scale below
-      // applies to them like every other variant.
-      h5: {
-        fontSize: 24,
-        lineHeight: '32px',
-        fontWeight: 600,
-      },
-      h6: {
-        fontSize: 20,
-        lineHeight: '28px',
-        fontWeight: 600,
-      },
-      body1: {
-        fontSize: 14,
-        lineHeight: '20px',
-        fontWeight: 400,
-      },
-      body2: {
-        fontSize: 13,
-        lineHeight: '20px',
-        fontWeight: 400,
-      },
-      caption: {
-        fontSize: 12,
-        lineHeight: '16px',
-        fontWeight: 500,
-      },
+      h2: { fontSize: 18, lineHeight: 1.5, fontWeight: 600 },
+      h3: { fontSize: 15, lineHeight: 1.5, fontWeight: 600 },
+      // Defined explicitly: MUI's defaults (24/20px) are off the scale.
+      h5: { fontSize: 22, lineHeight: 1.15, fontWeight: 600 },
+      h6: { fontSize: 18, lineHeight: 1.5, fontWeight: 600 },
+      body1: { fontSize: 15, lineHeight: 1.5, fontWeight: 400 },
+      body2: { fontSize: 13, lineHeight: 1.5, fontWeight: 400 },
+      caption: { fontSize: 12, lineHeight: 1.3, fontWeight: 500 },
+      button: { fontSize: 13 },
       overline: {
         fontSize: 12,
-        lineHeight: '16px',
+        lineHeight: 1.3,
         fontWeight: 500,
         letterSpacing: '0.06em',
         textTransform: 'uppercase',
       },
     },
     components: {
+      // The shell turns ripples off app-wide.
+      MuiButtonBase: { defaultProps: { disableRipple: true } },
       // Responsive scale lives here, not in typography: x-charts copies
       // theme.typography into inline styles, which cannot hold media queries.
       MuiTypography: {
         styleOverrides: {
           root: ({ ownerState }) => {
+            // h2, h3, h5, h6 and body1 hold one size at every width.
             const scale: Record<string, Record<string, unknown>> = {
-              h1: { [PHONE]: { fontSize: 26, lineHeight: '34px' } },
-              h2: { [TOUCH]: { fontSize: 19, lineHeight: '26px' } },
-              h3: { [TOUCH]: { fontSize: 17, lineHeight: '24px' } },
-              h5: { [TOUCH]: { fontSize: 22, lineHeight: '30px' } },
-              h6: { [TOUCH]: { fontSize: 18, lineHeight: '26px' } },
-              overline: { [TOUCH]: { fontSize: 13, lineHeight: '18px' } },
-              body1: { [TOUCH]: { fontSize: 16, lineHeight: '24px' } },
-              body2: { [TOUCH]: { fontSize: 15, lineHeight: '22px' } },
-              caption: { [TOUCH]: { fontSize: 13, lineHeight: '18px' } },
+              h1: { [PHONE]: { fontSize: 22 } },
+              overline: { [TOUCH]: { fontSize: 13 } },
+              body2: { [TOUCH]: { fontSize: 15 } },
+              caption: { [TOUCH]: { fontSize: 13 } },
             };
             return scale[ownerState.variant as string] ?? {};
           },
@@ -136,7 +112,8 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
         styleOverrides: {
           outlined: ({ theme }) => ({
             border: `1px solid ${theme.palette.divider}`,
-            borderRadius: 12,
+            // Matches the radius of the shell's app frame.
+            borderRadius: 16,
           }),
         },
       },
@@ -145,10 +122,10 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
           root: ({ theme }) => ({
             fontWeight: 500,
             '&.MuiChip-sizeSmall': {
-              height: 28,
+              height: 32,
               fontSize: 12,
               borderRadius: 999,
-              [TOUCH]: { height: 36, fontSize: 14, paddingInline: 4 },
+              [TOUCH]: { height: 40, fontSize: 13, paddingInline: 4 },
             },
             '&.MuiChip-outlined': {
               borderColor: theme.palette.divider,
@@ -171,8 +148,9 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
       MuiOutlinedInput: {
         styleOverrides: {
           root: ({ theme }) => ({
-            minHeight: 44,
+            minHeight: 40,
             borderRadius: 8,
+            // 16px on touch is off the scale on purpose: iOS zooms below it.
             [TOUCH]: { minHeight: 48, fontSize: 16 },
             '& .MuiOutlinedInput-notchedOutline': {
               borderColor: theme.palette.divider,
@@ -193,7 +171,7 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
         styleOverrides: {
           root: {
             textTransform: 'none',
-            minHeight: 44,
+            minHeight: 40,
             borderRadius: 8,
             fontWeight: 500,
             [TOUCH]: { minHeight: 48, fontSize: 15 },
@@ -212,15 +190,15 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
             position: 'relative',
             minHeight: 0,
             minWidth: 0,
-            padding: '14px 12px',
+            padding: '12px',
             textTransform: 'none',
-            fontSize: 16,
-            lineHeight: '24px',
+            fontSize: 15,
+            lineHeight: 1.5,
             fontWeight: 500,
             color: isLight ? neutral[600] : theme.palette.text.secondary,
-            gap: 10,
-            [TOUCH]: { fontSize: 16, minHeight: 48 },
-            [PHONE]: { padding: '12px 10px', gap: 6, fontSize: 15 },
+            gap: 8,
+            [TOUCH]: { minHeight: 48 },
+            [PHONE]: { padding: '12px 8px' },
             '& .MuiTab-iconWrapper': { marginRight: 0, marginBottom: 0 },
             '&:hover': { color: theme.palette.text.primary },
             '&.Mui-focusVisible': {

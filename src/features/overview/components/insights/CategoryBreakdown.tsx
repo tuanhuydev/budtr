@@ -78,7 +78,7 @@ const RowSx: SxProps = {
   justifyContent: 'space-between',
   alignItems: 'center',
   gap: 1,
-  mb: 0.75,
+  mb: 1,
 };
 
 const NameSx: SxProps = {

@@ -1,5 +1,4 @@
 import { Box, TextField, SxProps } from '@mui/material';
-import { grey } from '@mui/material/colors';
 import { useCallback, useState } from 'react';
 
 import { useBudtrTranslation } from '../hooks/useI18n';
@@ -67,14 +66,17 @@ export const DateRangePicker = ({
   const containerSx: SxProps = {
     ...sx,
     display: 'flex',
+    flexWrap: 'wrap',
     gap: 1,
     alignItems: 'center',
   };
 
   const inputSx: SxProps = {
-    flex: 1,
+    // Below this a date no longer fits, so the second field wraps.
+    flex: '1 1 140px',
+    minWidth: 0,
     '& .MuiOutlinedInput-root': {
-      backgroundColor: 'white',
+      backgroundColor: 'background.paper',
     },
   };
 
@@ -93,7 +95,15 @@ export const DateRangePicker = ({
         }}
         sx={inputSx}
       />
-      <Box sx={{ color: grey[500] }}>—</Box>
+      {/* Hidden where the second field wraps, which would strand the dash. */}
+      <Box
+        sx={{
+          color: 'text.secondary',
+          '@media (max-width: 359.95px)': { display: 'none' },
+        }}
+      >
+        —
+      </Box>
       <TextField
         type='date'
         disabled={disabled}

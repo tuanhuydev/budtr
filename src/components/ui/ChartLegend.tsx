@@ -44,5 +44,5 @@ const RootSx: SxProps = {
 const ItemSx: SxProps = {
   display: 'flex',
   alignItems: 'center',
-  gap: 0.75,
+  gap: 1,
 };

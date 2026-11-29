@@ -1,5 +1,4 @@
 import { Box, Skeleton, SxProps } from '@mui/material';
-import { grey } from '@mui/material/colors';
 
 type ResponsiveValue = number | string | Record<string, number | string>;
 
@@ -20,8 +19,9 @@ export const ChartSkeleton = ({ width = 400, height = 400 }: Props) => (
 );
 
 const ContainerSx: SxProps = {
-  background: 'white',
-  border: `solid 1px ${grey[200]}`,
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: 'divider',
   borderRadius: 2,
   p: 2,
   display: 'flex',

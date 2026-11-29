@@ -66,6 +66,8 @@ const budtrTranslations = {
       fixedLabel: 'Fixed',
       variableLabel: 'Variable',
       periodLabel: 'Period',
+      top: 'Top',
+      moreStats: 'Budtr summary',
       total: 'Total',
     },
     daysShort: {
@@ -259,6 +261,8 @@ const budtrTranslations = {
       fixedLabel: 'Cố định',
       variableLabel: 'Biến đổi',
       periodLabel: 'Kỳ',
+      top: 'Nhiều nhất',
+      moreStats: 'Tóm tắt Budtr',
       total: 'Tổng',
     },
     daysShort: {

@@ -5,14 +5,14 @@ import { DateRange, DateRangePicker } from '@/components/DateRangePicker';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { Period } from '@/utils/period';
 
-interface PeriodPillsProps {
+export interface PeriodPillsProps {
   period: Period;
   customRange: DateRange;
   onPeriodChange: (period: Period) => void;
   onCustomRangeChange: (range: DateRange) => void;
 }
 
-const OPTIONS: Array<{ value: Period; labelKey: string }> = [
+export const PERIOD_OPTIONS: Array<{ value: Period; labelKey: string }> = [
   { value: 'week', labelKey: 'overview.thisWeek' },
   { value: 'month', labelKey: 'overview.thisMonth' },
   { value: 'year', labelKey: 'overview.thisYear' },
@@ -38,7 +38,7 @@ export const PeriodPills = ({
 
   return (
     <Box role='group' aria-label={t('overview.periodLabel')} sx={RootSx}>
-      {OPTIONS.map(option => {
+      {PERIOD_OPTIONS.map(option => {
         const active = period === option.value;
         return (
           <Chip

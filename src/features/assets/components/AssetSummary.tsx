@@ -1,7 +1,6 @@
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { Box, IconButton, SxProps, Typography } from '@mui/material';
-import { grey } from '@mui/material/colors';
 import { useMemo, useState } from 'react';
 
 import { HIDDEN_BALANCE_PATTERN } from '@/configs/constants';
@@ -88,7 +87,7 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
           </IconButton>
         </Box>
         <Box sx={EmptyStateSx}>
-          <Typography variant='body2' sx={{ color: grey[500] }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('assets.noAssets')}
           </Typography>
         </Box>
@@ -118,7 +117,7 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
       {/* Total Balance */}
       <Box sx={TotalsSx}>
         <Box sx={TotalRowSx}>
-          <Typography variant='body2' sx={{ color: grey[600] }}>
+          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('assets.totalAssets')}
           </Typography>
           <Typography variant='body2' sx={{ fontWeight: 600 }}>
@@ -160,7 +159,10 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
                   <Typography variant='body2'>
                     {t(`assets.type.${type}`)}
                   </Typography>
-                  <Typography variant='caption' sx={{ color: grey[500] }}>
+                  <Typography
+                    variant='caption'
+                    sx={{ color: 'text.secondary' }}
+                  >
                     {count}{' '}
                     {count === 1 ? t('assets.asset') : t('assets.assets')}
                   </Typography>
@@ -183,8 +185,9 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
 const ContainerSx: SxProps = {
   width: { xs: '100%', md: 300 },
   minHeight: 200,
-  background: 'white',
-  border: `solid 1px ${grey[200]}`,
+  bgcolor: 'background.paper',
+  border: '1px solid',
+  borderColor: 'divider',
   borderRadius: 2,
   p: 2,
   display: 'flex',
@@ -199,7 +202,7 @@ const TitleContainerSx: SxProps = {
 };
 
 const TitleSx: SxProps = {
-  color: grey[600],
+  color: 'text.secondary',
   mb: 0,
 };
 
@@ -223,7 +226,8 @@ const TotalRowSx: SxProps = {
 };
 
 const DividerSx: SxProps = {
-  borderTop: `1px solid ${grey[300]}`,
+  borderTop: '1px solid',
+  borderColor: 'divider',
   my: 0.5,
 };
 
