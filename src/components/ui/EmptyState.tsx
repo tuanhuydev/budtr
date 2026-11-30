@@ -14,7 +14,7 @@ export const EmptyState = ({ minHeight = 160 }: EmptyStateProps) => {
   return (
     <Box sx={{ ...RootSx, minHeight }}>
       <InboxIcon aria-hidden sx={IconSx} />
-      <Typography variant='body2' color='text.secondary'>
+      <Typography variant='body2' sx={TextSx}>
         {t('common.noData')}
       </Typography>
     </Box>
@@ -31,7 +31,13 @@ const RootSx: SxProps = {
   textAlign: 'center',
 };
 
+// Border color keeps the placeholder quiet next to real content.
 const IconSx: SxProps = {
   fontSize: 32,
-  color: 'text.disabled',
+  color: 'divider',
+};
+
+const TextSx: SxProps = {
+  fontWeight: 600,
+  color: 'divider',
 };
