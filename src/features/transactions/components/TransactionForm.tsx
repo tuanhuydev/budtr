@@ -19,6 +19,7 @@ import { useBudtrTranslation } from '@/hooks/useI18n';
 import type { Asset } from '@/types/asset';
 import { ExpenseBehavior } from '@/types/common';
 import { Transaction, ExpenseCategory, ExpenseType } from '@/types/transaction';
+import { fromDateInput, toDateInput } from '@/utils/formDate';
 
 const DEFAULT_CURRENCY = 'VND';
 
@@ -75,7 +76,6 @@ const buildSchema = (msgs: {
 type TransactionFormValues = z.infer<ReturnType<typeof buildSchema>>;
 
 const getDefaultValues = (tx?: Partial<Transaction>): TransactionFormValues => {
-  const today = new Date().toISOString().split('T')[0];
   return {
     type: tx?.type ?? ExpenseType.EXPENSE,
     amount: tx?.amount ? String(tx.amount) : '',
@@ -84,7 +84,7 @@ const getDefaultValues = (tx?: Partial<Transaction>): TransactionFormValues => {
     source: tx?.source ?? '',
     target: tx?.target ?? '',
     description: tx?.description ?? '',
-    createdAt: tx?.createdAt ? tx.createdAt.split('T')[0] : today,
+    createdAt: toDateInput(tx?.createdAt || undefined),
   };
 };
 
@@ -182,7 +182,7 @@ export const TransactionForm = ({
     values: TransactionFormValues
   ): Partial<Transaction> => {
     const createdAt = values.createdAt
-      ? new Date(values.createdAt).toISOString()
+      ? fromDateInput(values.createdAt, transaction?.createdAt)
       : undefined;
 
     if (values.type === ExpenseType.TRANSFER) {
