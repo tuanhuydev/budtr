@@ -114,7 +114,7 @@ const SpendingTrendsInner = () => {
       title={t('insights.spendingTrends')}
       subtitle={data?.months?.length ? caption : undefined}
       loading={isLoading}
-      empty={!data?.months?.length ? t('overview.noData') : undefined}
+      empty={!data?.months?.length}
     >
       {pills}
       <LineChart

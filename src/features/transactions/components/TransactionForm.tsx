@@ -7,6 +7,7 @@ import {
   MenuItem,
   SxProps,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -15,6 +16,8 @@ import { z } from 'zod';
 import { FormAmountInput } from '@/components/form/FormAmountInput';
 import { FormSelect } from '@/components/form/FormSelect';
 import { FormTextField } from '@/components/form/FormTextField';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { PHONE } from '@/configs/theme';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import type { Asset } from '@/types/asset';
 import { ExpenseBehavior } from '@/types/common';
@@ -142,6 +145,7 @@ export const TransactionForm = ({
 
   const [createAnother, setCreateAnother] = useState(false);
   const isEdit = !!transaction;
+  const isPhone = useMediaQuery(PHONE.replace('@media ', ''), { noSsr: true });
 
   const { control, handleSubmit, reset, setValue, setFocus } =
     useForm<TransactionFormValues>({
@@ -223,6 +227,48 @@ export const TransactionForm = ({
     }
   };
 
+  // Side by side above the amount on wider screens; two lines lower down on
+  // phones. Moved in the tree, not with CSS, so tab order follows.
+  const sourceAndDate = (
+    <Box sx={sourceDateSx}>
+      {!isTransfer && (
+        <Box sx={fieldRowItemSx}>
+          <FormField htmlFor='source-field' label={t('transactions.source')}>
+            <FormSelect
+              id='source-field'
+              name='source'
+              control={control}
+              fullWidth
+              disabled={assets?.length <= 0}
+            >
+              <MenuItem value=''>
+                {assets?.length <= 0
+                  ? t('overview.noSourcesAvailable')
+                  : t('overview.selectSource')}
+              </MenuItem>
+              {assets.map(asset => (
+                <MenuItem key={asset.id} value={asset.id}>
+                  {asset.name}
+                </MenuItem>
+              ))}
+            </FormSelect>
+          </FormField>
+        </Box>
+      )}
+      <Box sx={fieldRowItemSx}>
+        <FormField htmlFor='date-field' label={t('transactions.date')}>
+          <FormTextField
+            id='date-field'
+            name='createdAt'
+            control={control}
+            type='date'
+            fullWidth
+          />
+        </FormField>
+      </Box>
+    </Box>
+  );
+
   return (
     <Box
       component='form'
@@ -242,20 +288,42 @@ export const TransactionForm = ({
             </FormSelect>
           </FormField>
         </Box>
-        <Box sx={fieldRowItemSx}>
-          <FormField htmlFor='amount-field' label={t('transactions.amount')}>
-            <FormAmountInput
-              id='amount-field'
-              name='amount'
-              control={control}
-              fullWidth
-            />
-          </FormField>
-        </Box>
+        {!isTransfer && (
+          <Box sx={fieldRowItemSx}>
+            <FormField
+              htmlFor='behavior-field'
+              label={t('transactions.behavior')}
+            >
+              <FormSelect
+                id='behavior-field'
+                name='behavior'
+                control={control}
+                fullWidth
+              >
+                {Object.values(ExpenseBehavior).map(behavior => (
+                  <MenuItem key={behavior} value={behavior}>
+                    {t(`transactions.${behavior}`)}
+                  </MenuItem>
+                ))}
+              </FormSelect>
+            </FormField>
+          </Box>
+        )}
       </Box>
 
+      {!isPhone && sourceAndDate}
+
+      <FormField htmlFor='amount-field' label={t('transactions.amount')}>
+        <FormAmountInput
+          id='amount-field'
+          name='amount'
+          control={control}
+          fullWidth
+        />
+      </FormField>
+
       {isTransfer ? (
-        <Box sx={fieldRowSx}>
+        <Box sx={transferRowSx}>
           <Box sx={fieldRowItemSx}>
             <FormField
               htmlFor='transfer-source-field'
@@ -309,85 +377,28 @@ export const TransactionForm = ({
           </Box>
         </Box>
       ) : (
-        <>
-          <FormField
-            htmlFor='category-field'
-            label={t('transactions.category')}
+        <FormField htmlFor='category-field' label={t('transactions.category')}>
+          <FormSelect
+            id='category-field'
+            name='category'
+            control={control}
+            fullWidth
           >
-            <FormSelect
-              id='category-field'
-              name='category'
-              control={control}
-              fullWidth
-            >
-              {Object.values(ExpenseCategory)
-                .filter(category => category !== ExpenseCategory.NONE)
-                .map(category => (
-                  <MenuItem key={category} value={category}>
+            {Object.values(ExpenseCategory)
+              .filter(category => category !== ExpenseCategory.NONE)
+              .map(category => (
+                <MenuItem key={category} value={category}>
+                  <Box sx={categoryValueSx}>
+                    <CategoryIcon category={category} />
                     {t(`categories.${category}`)}
-                  </MenuItem>
-                ))}
-            </FormSelect>
-          </FormField>
-
-          <Box sx={fieldRowSx}>
-            <Box sx={fieldRowItemSx}>
-              <FormField
-                htmlFor='behavior-field'
-                label={t('transactions.behavior')}
-              >
-                <FormSelect
-                  id='behavior-field'
-                  name='behavior'
-                  control={control}
-                  fullWidth
-                >
-                  {Object.values(ExpenseBehavior).map(behavior => (
-                    <MenuItem key={behavior} value={behavior}>
-                      {t(`transactions.${behavior}`)}
-                    </MenuItem>
-                  ))}
-                </FormSelect>
-              </FormField>
-            </Box>
-            <Box sx={fieldRowItemSx}>
-              <FormField
-                htmlFor='source-field'
-                label={t('transactions.source')}
-              >
-                <FormSelect
-                  id='source-field'
-                  name='source'
-                  control={control}
-                  fullWidth
-                  disabled={assets?.length <= 0}
-                >
-                  <MenuItem value=''>
-                    {assets?.length <= 0
-                      ? t('overview.noSourcesAvailable')
-                      : t('overview.selectSource')}
-                  </MenuItem>
-                  {assets.map(asset => (
-                    <MenuItem key={asset.id} value={asset.id}>
-                      {asset.name}
-                    </MenuItem>
-                  ))}
-                </FormSelect>
-              </FormField>
-            </Box>
-          </Box>
-        </>
+                  </Box>
+                </MenuItem>
+              ))}
+          </FormSelect>
+        </FormField>
       )}
 
-      <FormField htmlFor='date-field' label={t('transactions.date')}>
-        <FormTextField
-          id='date-field'
-          name='createdAt'
-          control={control}
-          type='date'
-          fullWidth
-        />
-      </FormField>
+      {isPhone && sourceAndDate}
 
       <FormField
         htmlFor='description-field'
@@ -435,7 +446,26 @@ const formContainerSx: SxProps = {
   mt: 2,
 };
 
+const categoryValueSx: SxProps = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 1,
+};
+
+// Type and Behavior are short enough to pair at every width.
 const fieldRowSx: SxProps = {
+  display: 'flex',
+  gap: { xs: 1.5, sm: 2 },
+};
+
+// Asset names with currencies need the full width on phones.
+const transferRowSx: SxProps = {
+  display: 'flex',
+  flexDirection: { xs: 'column', sm: 'row' },
+  gap: 2,
+};
+
+const sourceDateSx: SxProps = {
   display: 'flex',
   flexDirection: { xs: 'column', sm: 'row' },
   gap: 2,
@@ -457,8 +487,15 @@ const actionButtonsContainerSx: SxProps = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
+  flexWrap: 'wrap',
   gap: 1,
-  mt: 1,
+  // Stays in view while the dialog scrolls.
+  position: 'sticky',
+  bottom: 0,
+  zIndex: 1,
+  py: 1,
+  mb: -1,
+  bgcolor: 'background.paper',
 };
 
 const createAnotherSx: SxProps = {

@@ -7,6 +7,8 @@ export enum ExpenseType {
 export enum ExpenseCategory {
   NONE = 'NONE',
   FOOD = 'FOOD',
+  GROCERY = 'GROCERY',
+  BEVERAGE = 'BEVERAGE',
   TRANSPORTATION = 'TRANSPORTATION',
   ENTERTAINMENT = 'ENTERTAINMENT',
   UTILITIES = 'UTILITIES',
@@ -17,6 +19,7 @@ export enum ExpenseCategory {
   SALARY = 'SALARY',
   BUSINESS = 'BUSINESS',
   INVESTMENT = 'INVESTMENT',
+  SUPPORT = 'SUPPORT',
   OTHER = 'OTHER',
 }
 

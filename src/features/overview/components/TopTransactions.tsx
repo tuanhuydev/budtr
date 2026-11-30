@@ -16,9 +16,7 @@ export const TopTransactions = () => {
     <WidgetCard
       title={t('overview.topTransactions')}
       loading={isLoading}
-      empty={
-        topTransactions.length === 0 ? t('overview.noTransactions') : undefined
-      }
+      empty={topTransactions.length === 0}
     >
       <List disablePadding>
         {topTransactions.map((tx, index) => (

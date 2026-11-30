@@ -3,6 +3,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { Box, IconButton, SxProps, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 
+import { EmptyState } from '@/components/ui/EmptyState';
 import { HIDDEN_BALANCE_PATTERN } from '@/configs/constants';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { Asset, AssetType } from '@/types/asset';
@@ -77,7 +78,9 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
           <IconButton
             size='small'
             onClick={() => setShowBalances(!showBalances)}
-            aria-label={showBalances ? 'Hide balances' : 'Show balances'}
+            aria-label={t(
+              showBalances ? 'assets.hideBalance' : 'assets.showBalance'
+            )}
           >
             {showBalances ? (
               <VisibilityOff fontSize='small' />
@@ -86,11 +89,7 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
             )}
           </IconButton>
         </Box>
-        <Box sx={EmptyStateSx}>
-          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            {t('assets.noAssets')}
-          </Typography>
-        </Box>
+        <EmptyState />
       </Box>
     );
   }
@@ -104,7 +103,9 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
         <IconButton
           size='small'
           onClick={() => setShowBalances(!showBalances)}
-          aria-label={showBalances ? 'Hide balances' : 'Show balances'}
+          aria-label={t(
+            showBalances ? 'assets.hideBalance' : 'assets.showBalance'
+          )}
         >
           {showBalances ? (
             <VisibilityOff fontSize='small' />
@@ -204,13 +205,6 @@ const TitleContainerSx: SxProps = {
 const TitleSx: SxProps = {
   color: 'text.secondary',
   mb: 0,
-};
-
-const EmptyStateSx: SxProps = {
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  flex: 1,
 };
 
 const TotalsSx: SxProps = {

@@ -1,16 +1,18 @@
+import AddIcon from '@mui/icons-material/Add';
 import {
   Box,
   Button,
   CircularProgress,
+  Fab,
   Menu,
   MenuItem,
-  Tooltip,
+  useMediaQuery,
 } from '@mui/material';
 import { GridPaginationModel } from '@mui/x-data-grid';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
-import { DateRangePicker, DateRange } from '@/components/DateRangePicker';
+import { PHONE } from '@/configs/theme';
 import { useAssets } from '@/hooks/api/useAssets';
 import {
   useTransactions,
@@ -24,39 +26,49 @@ import { useShellService } from '@/hooks/useShellService';
 import type { ToastService } from '@/types/shell';
 import { Transaction } from '@/types/transaction';
 
+import { PeriodButton } from './components/PeriodButton';
 import { TransactionFormDialog } from './components/TransactionFormDialog';
+import { TransactionList } from './components/TransactionList';
 import { TransactionQueryInput } from './components/TransactionQueryInput';
 import { TransactionSummary } from './components/TransactionSummary';
 import { TransactionTable } from './components/TransactionTable';
+import { defaultDateTokens } from './utils/defaultDateTokens';
 import { parseTransactionQuery } from './utils/parseTransactionQuery';
+import { Period, presetPeriod } from './utils/period';
 import { toFetchParams } from './utils/toFetchParams';
+
+const PHONE_PAGE_SIZE = 50;
 
 export const TransactionLanding = () => {
   // region Hooks
   const { t } = useBudtrTranslation();
   const toast = useShellService<ToastService>('toast');
-
-  const [dateRange, setDateRange] = useState<DateRange>(() => {
-    const now = new Date();
-    const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    return { startDate, endDate };
-  });
+  // Phones get a list with a period button instead of the table and date tags.
+  const isPhone = useMediaQuery(PHONE.replace('@media ', ''), { noSsr: true });
+  const [period, setPeriod] = useState<Period>(() => presetPeriod('thisMonth'));
+  const [phoneLimit, setPhoneLimit] = useState(PHONE_PAGE_SIZE);
 
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
     page: 0,
     pageSize: 10,
   });
 
-  const [query, setQuery] = useState('');
+  const [defaultTokens] = useState(() => defaultDateTokens());
+  const [query, setQuery] = useState(() =>
+    isPhone ? '' : defaultTokens.join(' ')
+  );
   const debouncedQuery = useDebouncedValue(query, 300);
   const parsedQuery = useMemo(
     () => parseTransactionQuery(debouncedQuery),
     [debouncedQuery]
   );
+  const typedDates = !!(parsedQuery.start || parsedQuery.end);
   const filterParams = useMemo(
-    () => toFetchParams(parsedQuery, dateRange),
-    [parsedQuery, dateRange]
+    () =>
+      toFetchParams(
+        isPhone && !typedDates ? { ...parsedQuery, ...period } : parsedQuery
+      ),
+    [parsedQuery, isPhone, typedDates, period]
   );
 
   // React Query hooks
@@ -67,8 +79,8 @@ export const TransactionLanding = () => {
   } = useTransactions(
     {
       ...filterParams,
-      page: paginationModel.page,
-      pageSize: paginationModel.pageSize,
+      page: isPhone ? 0 : paginationModel.page,
+      pageSize: isPhone ? phoneLimit : paginationModel.pageSize,
     },
     // Keep the table (and the focused search box) mounted while refetching.
     { keepPreviousData: true }
@@ -93,6 +105,7 @@ export const TransactionLanding = () => {
   const filterKey = JSON.stringify(filterParams);
   useEffect(() => {
     setPaginationModel(prev => ({ ...prev, page: 0 }));
+    setPhoneLimit(PHONE_PAGE_SIZE);
   }, [filterKey]);
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -123,6 +136,11 @@ export const TransactionLanding = () => {
   const handleDeleteClick = () => {
     setDeleteDialogOpen(true);
     handleMenuClose();
+  };
+
+  const handleRowSelect = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setModalOpen(true);
   };
 
   const handleModalOpen = () => {
@@ -188,16 +206,14 @@ export const TransactionLanding = () => {
       toast?.error(t('transactions.deleteFailed'));
     } finally {
       setDeleteDialogOpen(false);
+      // Open when deleting from the phone's edit dialog.
+      setModalOpen(false);
       setSelectedTransaction(null);
     }
   };
 
   const handleDeleteCancel = () => {
     setDeleteDialogOpen(false);
-  };
-
-  const handleDateRangeChange = (newDateRange: DateRange) => {
-    setDateRange(newDateRange);
   };
 
   if (transactionsLoading || assetsLoading) {
@@ -211,49 +227,59 @@ export const TransactionLanding = () => {
   return (
     <Box sx={containerSx}>
       <Box sx={headerSx}>
-        <Box
-          display='flex'
-          gap={{ xs: 2, md: 4 }}
-          sx={{ width: '100%' }}
-          alignItems={{ md: 'center', xs: 'stretch' }}
-          flexDirection={{ xs: 'column-reverse', md: 'row' }}
-          flexWrap={{ xs: 'nowrap', md: 'wrap' }}
-        >
-          <Tooltip
-            title={
-              parsedQuery.date ? t('transactions.dateOverriddenByQuery') : ''
-            }
-          >
-            <Box>
-              <DateRangePicker
-                value={dateRange}
-                onChange={handleDateRangeChange}
-                disabled={!!parsedQuery.date}
-              />
-            </Box>
-          </Tooltip>
-          <TransactionQueryInput onQueryChange={setQuery} />
-          <Button
-            variant='contained'
-            onClick={handleModalOpen}
-            sx={{ ml: 'auto' }}
-          >
-            {t('common.create')}
-          </Button>
+        <Box sx={toolbarSx}>
+          {/* Remounts across layouts so each starts with its own tags. */}
+          <TransactionQueryInput
+            key={isPhone ? 'phone' : 'desktop'}
+            defaultTokens={isPhone ? undefined : defaultTokens}
+            onQueryChange={setQuery}
+          />
+          {isPhone ? (
+            <PeriodButton
+              value={typedDates ? parsedQuery : period}
+              onChange={setPeriod}
+              disabled={typedDates}
+            />
+          ) : (
+            <Button variant='contained' onClick={handleModalOpen}>
+              {t('common.create')}
+            </Button>
+          )}
         </Box>
       </Box>
 
-      <Box sx={contentSx}>
-        <TransactionTable
-          transactions={transactions}
-          rowCount={rowCount}
-          paginationModel={paginationModel}
-          onPaginationModelChange={setPaginationModel}
-          loading={transactionsFetching}
-          onMenuClick={handleMenuClick}
-        />
-        <TransactionSummary transactions={transactions} />
-      </Box>
+      {isPhone ? (
+        <Box sx={phoneContentSx}>
+          <TransactionList
+            transactions={transactions}
+            total={rowCount}
+            assets={assets}
+            loading={transactionsFetching}
+            onSelect={handleRowSelect}
+            onLoadMore={() => setPhoneLimit(limit => limit + PHONE_PAGE_SIZE)}
+          />
+          <Fab
+            color='primary'
+            aria-label={t('common.create')}
+            onClick={handleModalOpen}
+            sx={fabSx}
+          >
+            <AddIcon />
+          </Fab>
+        </Box>
+      ) : (
+        <Box sx={contentSx}>
+          <TransactionTable
+            transactions={transactions}
+            rowCount={rowCount}
+            paginationModel={paginationModel}
+            onPaginationModelChange={setPaginationModel}
+            loading={transactionsFetching}
+            onMenuClick={handleMenuClick}
+          />
+          <TransactionSummary transactions={transactions} />
+        </Box>
+      )}
 
       {/* Action Menu */}
       <Menu
@@ -273,6 +299,11 @@ export const TransactionLanding = () => {
         assets={assets}
         onSave={handleSave}
         onClose={handleModalClose}
+        onDelete={
+          isPhone && selectedTransaction
+            ? () => setDeleteDialogOpen(true)
+            : undefined
+        }
       />
 
       <ConfirmDeleteDialog
@@ -301,6 +332,18 @@ const headerSx = {
   justifyContent: 'space-between',
   alignItems: 'center',
 };
+
+const toolbarSx = {
+  display: 'flex',
+  alignItems: 'center',
+  width: '100%',
+  gap: { xs: 1, md: 2 },
+};
+
+// Keeps the last row clear of the floating button.
+const phoneContentSx = { pb: 10 };
+
+const fabSx = { position: 'fixed', right: 24, bottom: 24 };
 
 const contentSx = {
   flex: 1,

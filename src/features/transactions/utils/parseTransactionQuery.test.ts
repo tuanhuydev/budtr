@@ -108,9 +108,10 @@ describe('parseTransactionQuery', () => {
     expect(q.tokens[0].valid).toBe(true);
   });
 
-  it('parses a single-day date facet', () => {
-    const q = parseTransactionQuery('date:2026-08-30 category:food');
-    expect(q.date).toBe('2026-08-30');
+  it('parses start: and end: facets', () => {
+    const q = parseTransactionQuery('start:2026-08-01 end:2026-08-30');
+    expect(q.start).toBe('2026-08-01');
+    expect(q.end).toBe('2026-08-30');
     expect(q.freeText).toBe('');
   });
 
@@ -120,13 +121,13 @@ describe('parseTransactionQuery', () => {
       ['unknown enum value', 'category:nope', 'category:nope'],
       ['partially valid values', 'category:food,nope', 'category:food,nope'],
       ['missing value', 'category:', 'category:'],
-      ['impossible date', 'date:2026-02-30', 'date:2026-02-30'],
-      ['malformed date', 'date:today', 'date:today'],
-      ['negated date', '-date:2026-08-30', '-date:2026-08-30'],
+      ['impossible date', 'start:2026-02-30', 'start:2026-02-30'],
+      ['malformed date', 'end:today', 'end:today'],
+      ['negated date', '-start:2026-08-30', '-start:2026-08-30'],
       [
         'multiple dates in one token',
-        'date:2026-08-30,2026-08-31',
-        'date:2026-08-30,2026-08-31',
+        'start:2026-08-30,2026-08-31',
+        'start:2026-08-30,2026-08-31',
       ],
       ['leading colon', ':food', ':food'],
       ['lone dash', '-', '-'],
@@ -134,7 +135,8 @@ describe('parseTransactionQuery', () => {
     ])('%s', (_name, input, expectedText) => {
       const q = parseTransactionQuery(input);
       expect(q.freeText).toBe(expectedText);
-      expect(q.date).toBeUndefined();
+      expect(q.start).toBeUndefined();
+      expect(q.end).toBeUndefined();
       expect(q.category.include).toEqual([]);
     });
 
@@ -149,10 +151,10 @@ describe('parseTransactionQuery', () => {
       expect(q.tokens[1]).toMatchObject({ kind: 'text', valid: true });
     });
 
-    it('applies only the first date facet', () => {
-      const q = parseTransactionQuery('date:2026-08-30 date:2026-08-31');
-      expect(q.date).toBe('2026-08-30');
-      expect(q.freeText).toBe('date:2026-08-31');
+    it('applies only the first start facet', () => {
+      const q = parseTransactionQuery('start:2026-08-30 start:2026-08-31');
+      expect(q.start).toBe('2026-08-30');
+      expect(q.freeText).toBe('start:2026-08-31');
       expect(q.tokens[1].valid).toBe(false);
     });
   });
@@ -173,7 +175,7 @@ describe('parseTransactionQuery', () => {
       'category:,,,',
       'category:"food',
       '-"',
-      'date:',
+      'start:',
       'a:b:c',
       '\n\t',
       'x'.repeat(10_000),

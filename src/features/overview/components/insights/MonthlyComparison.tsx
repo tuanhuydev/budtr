@@ -64,7 +64,7 @@ const MonthlyComparisonInner = () => {
     <WidgetCard
       title={t('insights.monthlyComparison')}
       loading={isLoading}
-      empty={!data?.months?.length ? t('overview.noData') : undefined}
+      empty={!data?.months?.length}
     >
       <BarChart
         xAxis={[bandXAxis(xLabels)]}

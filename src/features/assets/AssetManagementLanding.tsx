@@ -1,7 +1,8 @@
-import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Box, Button, CircularProgress } from '@mui/material';
 import { useState } from 'react';
 
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { EmptyState } from '@/components/ui/EmptyState';
 import {
   useAssets,
   useCreateAsset,
@@ -109,9 +110,7 @@ export const AssetManagementLanding = () => {
 
       {assets.length === 0 ? (
         <Box sx={emptyStateSx}>
-          <Typography variant='body2' color='text.secondary'>
-            {t('assets.noAssets')}
-          </Typography>
+          <EmptyState minHeight={200} />
         </Box>
       ) : (
         <Box sx={contentSx}>
@@ -172,10 +171,6 @@ const headerSx = {
 };
 
 const emptyStateSx = {
-  minHeight: 200,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
   border: '1px dashed',
   borderColor: 'divider',
   borderRadius: 2,

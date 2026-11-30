@@ -1,8 +1,10 @@
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { Box, IconButton, Typography } from '@mui/material';
 import { DataGrid, GridColDef, GridPaginationModel } from '@mui/x-data-grid';
+import { viVN } from '@mui/x-data-grid/locales';
 import { useMemo } from 'react';
 
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { Transaction } from '@/types/transaction';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
@@ -27,7 +29,8 @@ export const TransactionTable = ({
   loading,
   onMenuClick,
 }: TransactionTableProps) => {
-  const { t } = useBudtrTranslation();
+  const { t, i18n } = useBudtrTranslation();
+  const language = i18n?.language ?? 'en';
 
   const columns = useMemo<GridColDef[]>(
     () => [
@@ -71,7 +74,7 @@ export const TransactionTable = ({
         field: 'createdAt',
         headerName: t('transactions.createdAt'),
         width: 180,
-        valueFormatter: value => new Date(value).toLocaleDateString(),
+        valueFormatter: value => new Date(value).toLocaleDateString(language),
       },
       {
         field: 'description',
@@ -96,7 +99,7 @@ export const TransactionTable = ({
         ),
       },
     ],
-    [t, onMenuClick]
+    [t, language, onMenuClick]
   );
 
   return (
@@ -113,7 +116,12 @@ export const TransactionTable = ({
         disableRowSelectionOnClick
         disableColumnSorting
         disableColumnMenu
+        slots={emptySlots}
+        // Pagination footer and other built-in grid text.
+        localeText={language.startsWith('vi') ? viLocaleText : undefined}
         sx={{
+          // The default overlay is too short for the empty state.
+          '--DataGrid-overlayHeight': '160px',
           '& .MuiDataGrid-cell:focus': {
             outline: 'none',
           },
@@ -121,6 +129,25 @@ export const TransactionTable = ({
       />
     </Box>
   );
+};
+
+const viLocaleText = {
+  ...viVN.components.MuiDataGrid.defaultProps.localeText,
+  // The bundled locale leaves the row range in English.
+  paginationDisplayedRows: ({
+    from,
+    to,
+    count,
+  }: {
+    from: number;
+    to: number;
+    count: number;
+  }) => `${from}–${to} trong ${count}`,
+};
+
+const emptySlots = {
+  noRowsOverlay: () => <EmptyState />,
+  noResultsOverlay: () => <EmptyState />,
 };
 
 const amountCellSx = {

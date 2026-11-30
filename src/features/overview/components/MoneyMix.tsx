@@ -9,12 +9,18 @@ import { tabularNums } from '@/configs/theme';
 import { useTransactions } from '@/hooks/api/useTransactions';
 import { ExpenseType } from '@/types/transaction';
 import { Period, getPeriodRange } from '@/utils/period';
-import { formatTransactionAmount } from '@/utils/transactionFormatter';
+import {
+  formatChartValue,
+  formatTransactionAmount,
+} from '@/utils/transactionFormatter';
 
 import { CATEGORY_COLORS } from '../../../configs/constants';
 import { useBudtrTranslation } from '../../../hooks/useI18n';
 
 export type TimePeriod = Period;
+
+// Longest formatted total that fits inside the donut: "9,999,999".
+const MAX_TOTAL_CHARS = 9;
 
 interface MoneyMixProps {
   today: Date;
@@ -67,6 +73,10 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
     () => chartData.reduce((sum, item) => sum + item.value, 0),
     [chartData]
   );
+
+  const fullTotal = total.toLocaleString();
+  const shortTotal =
+    fullTotal.length > MAX_TOTAL_CHARS ? formatChartValue(total) : fullTotal;
 
   const handleCustomChange = (range: DateRange) => {
     setCustomDateRange(range);
@@ -125,7 +135,7 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
       title={t('overview.todayMoneyMix')}
       action={action}
       loading={isLoading}
-      empty={chartData.length === 0 ? t('overview.noTransactions') : undefined}
+      empty={chartData.length === 0}
     >
       <Box sx={ChartContainerSx} aria-label={t('overview.todayMoneyMix')}>
         <Box sx={DonutSx}>
@@ -150,7 +160,9 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
             <Typography variant='caption' color='text.secondary'>
               {t('overview.total')}
             </Typography>
-            <Typography sx={TotalSx}>{total.toLocaleString()}</Typography>
+            <Typography sx={TotalSx} title={fullTotal} aria-label={fullTotal}>
+              {shortTotal}
+            </Typography>
           </Box>
         </Box>
         <ChartLegend items={legendItems} centered />
@@ -185,5 +197,8 @@ const TotalSx: SxProps = {
   fontSize: 22,
   lineHeight: 1.15,
   fontWeight: 700,
+  whiteSpace: 'nowrap',
+  // Hover shows the full amount when it is abbreviated.
+  pointerEvents: 'auto',
   ...tabularNums,
 };

@@ -1,6 +1,7 @@
 import { Box, SxProps, Typography } from '@mui/material';
 import { useMemo } from 'react';
 
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { ExpenseType, Transaction } from '@/types/transaction';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
@@ -58,11 +59,7 @@ export const TransactionSummary = ({
         <Typography component='h3' sx={TitleSx}>
           {t('transactions.summary')}
         </Typography>
-        <Box sx={EmptyStateSx}>
-          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            {t('overview.noTransactions')}
-          </Typography>
-        </Box>
+        <EmptyState />
       </Box>
     );
   }
@@ -163,13 +160,6 @@ const ContainerSx: SxProps = {
 const TitleSx: SxProps = {
   mb: 1.5,
   color: 'text.secondary',
-};
-
-const EmptyStateSx: SxProps = {
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  flex: 1,
 };
 
 const TotalsSx: SxProps = {

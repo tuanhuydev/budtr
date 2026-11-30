@@ -3,7 +3,7 @@ import { ExpenseBehavior, ExpenseCategory, ExpenseType } from '@/types/common';
 /**
  * Pure parser for the transactions search-box query syntax, e.g.
  *
- *   date:2026-08-30 category:food,transport -type:income "coffee shop"
+ *   start:2026-08-01 end:2026-08-30 category:food,transport -type:income "coffee shop"
  *
  * - `key:value` tokens are space separated; quote values containing spaces
  * - commas separate OR values; a leading `-` negates a token
@@ -11,7 +11,8 @@ import { ExpenseBehavior, ExpenseCategory, ExpenseType } from '@/types/common';
  */
 
 export const FACET_KEYS = [
-  'date',
+  'start',
+  'end',
   'category',
   'type',
   'behavior',
@@ -19,7 +20,12 @@ export const FACET_KEYS = [
 ] as const;
 export type FacetKey = (typeof FACET_KEYS)[number];
 
-type EnumFacetKey = Exclude<FacetKey, 'date' | 'source'>;
+export type DateKey = 'start' | 'end';
+
+export const isDateKey = (key?: FacetKey): key is DateKey =>
+  key === 'start' || key === 'end';
+
+type EnumFacetKey = Exclude<FacetKey, DateKey | 'source'>;
 
 export const FACET_VALUES: Record<EnumFacetKey, readonly string[]> = {
   category: Object.values(ExpenseCategory),
@@ -34,7 +40,7 @@ export interface QueryToken {
   kind: 'facet' | 'text';
   key?: FacetKey;
   negated: boolean;
-  /** Normalized values (enum values for enum facets, `YYYY-MM-DD` for date). */
+  /** Normalized values (enum values for enum facets, `YYYY-MM-DD` for start/end). */
   values: string[];
   /** False when the token looked like a facet but could not be applied. */
   valid: boolean;
@@ -51,8 +57,9 @@ export interface ParsedQuery {
   type: FacetFilter;
   behavior: FacetFilter;
   source: FacetFilter;
-  /** Single-day filter as `YYYY-MM-DD`; overrides the date-range picker. */
-  date?: string;
+  /** Inclusive range bounds as `YYYY-MM-DD`; a missing side is unbounded. */
+  start?: string;
+  end?: string;
   /** Remaining free text, searched against the description. */
   freeText: string;
 }
@@ -173,7 +180,7 @@ const parseToken = (raw: string): QueryToken => {
   const invalid: QueryToken = { ...textToken(raw, false), key: facetKey };
   if (!rawValues.length) return invalid;
 
-  if (facetKey === 'date') {
+  if (isDateKey(facetKey)) {
     const [value] = rawValues;
     if (negated || rawValues.length !== 1 || !isValidDateString(value)) {
       return invalid;
@@ -215,13 +222,14 @@ export const parseTransactionQuery = (input: string): ParsedQuery => {
   for (const raw of tokenizeQuery(typeof input === 'string' ? input : '')) {
     let token = parseToken(raw);
 
-    // Only the first date facet applies; later ones fall back to free text.
-    if (token.kind === 'facet' && token.key === 'date') {
-      if (parsed.date) token = { ...textToken(raw, false), key: 'date' };
-      else parsed.date = token.values[0];
+    // Only the first start/end applies; later ones fall back to free text.
+    if (token.kind === 'facet' && isDateKey(token.key)) {
+      if (parsed[token.key]) {
+        token = { ...textToken(raw, false), key: token.key };
+      } else parsed[token.key] = token.values[0];
     }
 
-    if (token.kind === 'facet' && token.key && token.key !== 'date') {
+    if (token.kind === 'facet' && token.key && !isDateKey(token.key)) {
       const filter = parsed[token.key];
       const target = token.negated ? filter.exclude : filter.include;
       token.values.forEach(value => {
