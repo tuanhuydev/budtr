@@ -12,8 +12,8 @@ interface WidgetCardProps {
   subtitle?: ReactNode;
   action?: ReactNode;
   loading?: boolean;
-  /** When set, replaces the children with an empty-state message. */
-  empty?: string;
+  /** Replaces the children with the empty state. */
+  empty?: boolean;
   variant?: WidgetSurface;
   children?: ReactNode;
 }
@@ -44,7 +44,7 @@ export const WidgetCard = ({
       </>
     );
   } else if (empty) {
-    body = <EmptyState message={empty} />;
+    body = <EmptyState />;
   }
 
   const content = (

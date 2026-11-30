@@ -6,7 +6,9 @@ export const transactionOptions: Array<DropdownOption<ExpenseType>> = [
 ];
 
 export const categoryOptions: Array<DropdownOption<ExpenseCategory>> = [
-  { label: 'Food', value: ExpenseCategory.FOOD },
+  { label: 'Dining', value: ExpenseCategory.FOOD },
+  { label: 'Grocery', value: ExpenseCategory.GROCERY },
+  { label: 'Beverage', value: ExpenseCategory.BEVERAGE },
   { label: 'Transportation', value: ExpenseCategory.TRANSPORTATION },
   { label: 'Entertainment', value: ExpenseCategory.ENTERTAINMENT },
   { label: 'Utilities', value: ExpenseCategory.UTILITIES },
@@ -17,6 +19,7 @@ export const categoryOptions: Array<DropdownOption<ExpenseCategory>> = [
   { label: 'Salary', value: ExpenseCategory.SALARY },
   { label: 'Business', value: ExpenseCategory.BUSINESS },
   { label: 'Investment', value: ExpenseCategory.INVESTMENT },
+  { label: 'Support', value: ExpenseCategory.SUPPORT },
   { label: 'Other', value: ExpenseCategory.OTHER },
 ];
 export const CATEGORY_COLORS: Record<string, string> = {
@@ -34,6 +37,9 @@ export const CATEGORY_COLORS: Record<string, string> = {
   SALARY: '#7FA66B',
   BUSINESS: '#8B7E74',
   INVESTMENT: '#9DB85B',
+  SUPPORT: '#A3354F',
+  GROCERY: '#2F6B45',
+  BEVERAGE: '#6F4E37',
 };
 
 export const HIDDEN_BALANCE_PATTERN = '******** ***';

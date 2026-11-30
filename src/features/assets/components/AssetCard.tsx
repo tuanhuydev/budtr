@@ -76,7 +76,9 @@ export const AssetCard = ({ asset, onEdit, onDelete }: AssetCardProps) => {
         <IconButton
           size='small'
           onClick={() => setShowBalance(!showBalance)}
-          aria-label={showBalance ? 'Hide balance' : 'Show balance'}
+          aria-label={t(
+            showBalance ? 'assets.hideBalance' : 'assets.showBalance'
+          )}
         >
           {showBalance ? (
             <VisibilityOff fontSize='small' />

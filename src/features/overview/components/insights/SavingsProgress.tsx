@@ -52,7 +52,7 @@ const SavingsProgressInner = () => {
     <WidgetCard
       title={t('insights.savingsProgress')}
       loading={isLoading}
-      empty={!data?.data.length ? t('overview.noData') : undefined}
+      empty={!data?.data.length}
       action={
         rate !== undefined ? (
           <Chip

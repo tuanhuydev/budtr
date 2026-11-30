@@ -60,7 +60,8 @@ export const WeeklyComparison = () => {
   }, [weeklyComparison, t]);
 
   const active = mode === 'day' ? byDay : vsLast;
-  const hasData = active.series.length > 0 && active.xLabels.length > 0;
+  // The API returns all seven days even when nothing was spent.
+  const hasData = active.series.some(s => s.data.some(amount => amount > 0));
 
   const action = (
     <>
@@ -90,7 +91,7 @@ export const WeeklyComparison = () => {
       title={t('overview.weeklyComparison')}
       action={action}
       loading={isLoading}
-      empty={!hasData ? t('overview.noData') : undefined}
+      empty={!hasData}
     >
       <BarChart
         xAxis={[bandXAxis(active.xLabels)]}

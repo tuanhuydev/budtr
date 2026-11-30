@@ -1,4 +1,11 @@
-import { Dialog, DialogContent, DialogTitle } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/DeleteOutline';
+import {
+  Box,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+} from '@mui/material';
 
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import type { Asset } from '@/types/asset';
@@ -15,6 +22,8 @@ interface TransactionFormDialogProps {
     options?: { keepOpen?: boolean }
   ) => Promise<boolean>;
   onClose: () => void;
+  /** Shows a delete button, for layouts without a row menu. */
+  onDelete?: () => void;
 }
 
 export const TransactionFormDialog = ({
@@ -23,15 +32,27 @@ export const TransactionFormDialog = ({
   assets,
   onSave,
   onClose,
+  onDelete,
 }: TransactionFormDialogProps) => {
   const { t } = useBudtrTranslation();
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='sm' fullWidth>
-      <DialogTitle>
-        {transaction
-          ? t('transactions.editTransaction')
-          : t('transactions.createTransaction')}
+      <DialogTitle sx={titleSx}>
+        <Box component='span' sx={{ flex: 1 }}>
+          {transaction
+            ? t('transactions.editTransaction')
+            : t('transactions.createTransaction')}
+        </Box>
+        {onDelete ? (
+          <IconButton
+            color='error'
+            aria-label={t('common.delete')}
+            onClick={onDelete}
+          >
+            <DeleteIcon />
+          </IconButton>
+        ) : null}
       </DialogTitle>
       <DialogContent>
         <TransactionForm
@@ -44,3 +65,5 @@ export const TransactionFormDialog = ({
     </Dialog>
   );
 };
+
+const titleSx = { display: 'flex', alignItems: 'center', gap: 1 };

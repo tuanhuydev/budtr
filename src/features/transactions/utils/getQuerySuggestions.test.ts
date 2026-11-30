@@ -7,8 +7,8 @@ const today = new Date(2026, 9, 1);
 describe('getQuerySuggestions', () => {
   it('suggests facet keys while typing a bare word', () => {
     expect(getQuerySuggestions('c', today)).toEqual(['category:']);
-    expect(getQuerySuggestions('d', today)).toEqual(['date:']);
-    expect(getQuerySuggestions('s', today)).toEqual(['source:']);
+    expect(getQuerySuggestions('d', today)).toEqual([]);
+    expect(getQuerySuggestions('s', today)).toEqual(['start:', 'source:']);
     expect(getQuerySuggestions('x', today)).toEqual([]);
   });
 
@@ -20,6 +20,7 @@ describe('getQuerySuggestions', () => {
     expect(getQuerySuggestions('type:', today)).toEqual([
       'type:income',
       'type:expense',
+      'type:transfer',
     ]);
     expect(getQuerySuggestions('category:tr', today)).toEqual([
       'category:transportation',
@@ -37,10 +38,15 @@ describe('getQuerySuggestions', () => {
     ]);
   });
 
-  it('suggests recent dates for date:', () => {
-    expect(getQuerySuggestions('date:', today)).toEqual([
-      'date:2026-10-01',
-      'date:2026-09-30',
+  it('suggests today and the month edge for start: and end:', () => {
+    const midMonth = new Date(2026, 9, 12);
+    expect(getQuerySuggestions('start:', midMonth)).toEqual([
+      'start:2026-10-12',
+      'start:2026-10-01',
+    ]);
+    expect(getQuerySuggestions('end:', midMonth)).toEqual([
+      'end:2026-10-12',
+      'end:2026-10-31',
     ]);
   });
 

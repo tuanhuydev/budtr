@@ -1,4 +1,4 @@
-import { format, subDays } from 'date-fns';
+import { endOfMonth, format, startOfMonth } from 'date-fns';
 
 import {
   FACET_KEYS,
@@ -34,14 +34,13 @@ export const getQuerySuggestions = (
   const valuePart = body.slice(colon + 1);
   const prefix = `${negation}${key}:`;
 
-  if (key === 'date') {
+  if (key === 'start' || key === 'end') {
     if (negation) return [];
-    return [
-      format(today, 'yyyy-MM-dd'),
-      format(subDays(today, 1), 'yyyy-MM-dd'),
-    ]
-      .filter(date => date.startsWith(valuePart))
-      .map(date => `${prefix}${date}`);
+    const monthEdge = key === 'start' ? startOfMonth(today) : endOfMonth(today);
+    const days = [today, monthEdge].map(day => format(day, 'yyyy-MM-dd'));
+    return Array.from(new Set(days))
+      .filter(day => day.startsWith(valuePart))
+      .map(day => `${prefix}${day}`);
   }
 
   if (key !== 'category' && key !== 'type' && key !== 'behavior') return [];

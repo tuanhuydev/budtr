@@ -8,8 +8,10 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { TOUCH } from '@/configs/theme';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
+import { addQueryTokens } from '../utils/addQueryTokens';
 import { getQuerySuggestions } from '../utils/getQuerySuggestions';
 import {
   hasUnclosedQuote,
@@ -18,6 +20,8 @@ import {
 } from '../utils/parseTransactionQuery';
 
 interface TransactionQueryInputProps {
+  /** Chips shown when the box mounts. */
+  defaultTokens?: string[];
   /** Called with the effective query string whenever chips or live text change. */
   onQueryChange: (query: string) => void;
 }
@@ -28,10 +32,11 @@ interface TransactionQueryInputProps {
  * `utils/parseTransactionQuery`.
  */
 export const TransactionQueryInput = ({
+  defaultTokens = [],
   onQueryChange,
 }: TransactionQueryInputProps) => {
   const { t } = useBudtrTranslation();
-  const [tokens, setTokens] = useState<string[]>([]);
+  const [tokens, setTokens] = useState<string[]>(defaultTokens);
   const [inputValue, setInputValue] = useState('');
 
   // Plain text applies live while typing; a facet still being typed
@@ -62,7 +67,7 @@ export const TransactionQueryInput = ({
       // multi-token text commits everything except the token being typed.
       const lastIsOpen = !/\s$/.test(next) || hasUnclosedQuote(next);
       const complete = lastIsOpen ? parts.slice(0, -1) : parts;
-      if (complete.length) setTokens(prev => [...prev, ...complete]);
+      if (complete.length) setTokens(prev => addQueryTokens(prev, complete));
       setInputValue(lastIsOpen ? parts[parts.length - 1] : '');
     },
     []
@@ -85,7 +90,7 @@ export const TransactionQueryInput = ({
         setInputValue(added[0]);
         return;
       }
-      setTokens(prev => [...prev, ...added]);
+      setTokens(prev => addQueryTokens(prev, added));
       setInputValue('');
     },
     [tokens.length]
@@ -103,6 +108,7 @@ export const TransactionQueryInput = ({
       onChange={handleChange}
       filterOptions={options => options}
       sx={rootSx}
+      clearText={t('transactions.searchClear')}
       renderValue={(value, getItemProps) =>
         value.map((raw, index) => {
           const { key, ...itemProps } = getItemProps({ index });
@@ -163,8 +169,19 @@ const chipColor = (
   return 'default';
 };
 
+// One row of chips keeps the field at the height of the button beside it:
+// 40px, or 48px on touch layouts.
 const rootSx = {
   flex: 1,
-  minWidth: { xs: '100%', md: 320 },
+  minWidth: 0,
   '& .MuiOutlinedInput-root': { backgroundColor: 'background.paper' },
+  '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall': {
+    py: '4px',
+    [TOUCH]: { py: '6px' },
+  },
+  '& .MuiAutocomplete-tag.MuiChip-root': {
+    my: '2px',
+    height: 28,
+    [TOUCH]: { height: 32 },
+  },
 };

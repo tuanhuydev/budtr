@@ -1,5 +1,6 @@
 import { Box, SxProps, Typography } from '@mui/material';
 
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useBudgetVsActual } from '@/hooks/api/useCharts';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
@@ -34,11 +35,7 @@ const BudgetVsActualInner = () => {
         <Typography variant='body2' sx={TitleSx}>
           {t('insights.budgetVsActual')}
         </Typography>
-        <Box sx={EmptyStateSx}>
-          <Typography variant='body2' sx={{ color: 'text.secondary' }}>
-            {t('overview.noData')}
-          </Typography>
-        </Box>
+        <EmptyState />
       </Box>
     );
   }
@@ -151,13 +148,6 @@ const TitleSx: SxProps = {
   mb: 1,
   display: 'flex',
   alignItems: 'center',
-};
-
-const EmptyStateSx: SxProps = {
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  height: 200,
 };
 
 const ListSx: SxProps = {

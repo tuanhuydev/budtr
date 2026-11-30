@@ -1,6 +1,5 @@
-import { endOfDay, startOfDay } from 'date-fns';
+import { endOfDay, parseISO, startOfDay } from 'date-fns';
 
-import type { DateRange } from '@/components/DateRangePicker';
 import type { FetchTransactionsParams } from '@/services/api';
 
 import type { ParsedQuery } from './parseTransactionQuery';
@@ -22,24 +21,16 @@ type FilterParams = Pick<
 
 const orUndefined = (values: string[]) => (values.length ? values : undefined);
 
-/** Parses `YYYY-MM-DD` as a local calendar day. */
-const parseLocalDay = (value: string): Date => {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-};
-
 /**
- * Maps a parsed query onto transaction list params. A `date:` facet overrides
- * the date-range picker with a single-day range.
+ * Maps a parsed query onto transaction list params. `start:` and `end:` are
+ * local calendar days, both inclusive.
  */
-export const toFetchParams = (
-  parsed: ParsedQuery,
-  dateRange: DateRange
-): FilterParams => {
-  const day = parsed.date ? parseLocalDay(parsed.date) : undefined;
+export const toFetchParams = (parsed: ParsedQuery): FilterParams => {
+  // parseISO reads a bare date as a local day.
+  const { start, end } = parsed;
   return {
-    startDate: day ? startOfDay(day) : dateRange.startDate,
-    endDate: day ? endOfDay(day) : dateRange.endDate,
+    startDate: start ? startOfDay(parseISO(start)) : undefined,
+    endDate: end ? endOfDay(parseISO(end)) : undefined,
     type: orUndefined(parsed.type.include),
     category: orUndefined(parsed.category.include),
     behavior: orUndefined(parsed.behavior.include),

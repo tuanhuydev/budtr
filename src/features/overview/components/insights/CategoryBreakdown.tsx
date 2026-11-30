@@ -21,7 +21,7 @@ const CategoryBreakdownInner = () => {
       title={t('overview.categoryMix')}
       subtitle={data?.month || undefined}
       loading={isLoading}
-      empty={!data || !items.length ? t('overview.noData') : undefined}
+      empty={!data || !items.length}
     >
       <Box sx={ListSx}>
         {items.map(item => {

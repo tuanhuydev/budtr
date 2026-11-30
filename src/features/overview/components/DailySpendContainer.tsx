@@ -14,14 +14,11 @@ import {
 import { ReactNode, useEffect, useState } from 'react';
 
 import { AmountInput } from '@/components/AmountInput';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
 import { WidgetCard } from '@/components/ui/WidgetCard';
-import {
-  CATEGORY_COLORS,
-  categoryOptions,
-  transactionOptions,
-} from '@/configs/constants';
+import { categoryOptions, transactionOptions } from '@/configs/constants';
 import { CreateTransactionDTO } from '@/features/transactions/dto/CreateTransactionDTO';
 import {
   useCreateTransaction,
@@ -140,15 +137,6 @@ export const DailySpendContainer = ({
     </Box>
   );
 
-  const categoryDot = (category: string) => (
-    <Box
-      sx={{
-        ...CategoryDotSx,
-        bgcolor: CATEGORY_COLORS[category] ?? CATEGORY_COLORS.OTHER,
-      }}
-    />
-  );
-
   return (
     <WidgetCard title={t('overview.dailySpends')}>
       <Box sx={ColumnsSx}>
@@ -176,14 +164,14 @@ export const DailySpendContainer = ({
                 onChange={handleFieldChange('category')}
                 renderValue={value => (
                   <Box sx={CategoryValueSx}>
-                    {categoryDot(String(value))}
+                    <CategoryIcon category={String(value)} />
                     {t(`categories.${value}`)}
                   </Box>
                 )}
               >
                 {categoryOptions.map(({ value }) => (
                   <MenuItem value={value} key={value} sx={CategoryValueSx}>
-                    {categoryDot(value)}
+                    <CategoryIcon category={value} />
                     {t(`categories.${value}`)}
                   </MenuItem>
                 ))}
@@ -257,7 +245,7 @@ export const DailySpendContainer = ({
                         }
                         sx={SuggestionItemSx}
                       >
-                        {categoryDot(suggestion.category)}
+                        <CategoryIcon category={suggestion.category} />
                         <ListItemText
                           sx={SuggestionTextSx}
                           primary={`${t(`categories.${suggestion.category}`)} · ${t(`transactions.${suggestion.behavior}`)}`}
@@ -293,7 +281,7 @@ export const DailySpendContainer = ({
             {t('overview.today')}
           </Typography>
           {transactions.length === 0 ? (
-            <EmptyState message={t('overview.noTransactions')} />
+            <EmptyState />
           ) : (
             <Box sx={TransactionListSx}>
               {transactions.map((transaction, index) => (
@@ -390,13 +378,6 @@ const SuggestionItemSx: SxProps = {
   display: 'flex',
   alignItems: 'center',
   gap: 1,
-};
-
-const CategoryDotSx: SxProps = {
-  width: 8,
-  height: 8,
-  borderRadius: '50%',
-  flexShrink: 0,
 };
 
 const SuggestionTextSx: SxProps = {

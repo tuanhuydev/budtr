@@ -1,6 +1,8 @@
 import { TextField, TextFieldProps } from '@mui/material';
 import { ChangeEvent, useState, useEffect, useCallback } from 'react';
 
+import { useBudtrTranslation } from '@/hooks/useI18n';
+
 /**
  * Formats a numeric string by removing leading zeros and adding commas as thousand separators.
  *
@@ -26,6 +28,7 @@ function sanitize(val: string) {
 
 export const AmountInput = (props?: TextFieldProps) => {
   const { value = '', onChange, ...rest } = props || {};
+  const { t } = useBudtrTranslation();
 
   const [displayValue, setDisplayValue] = useState<string>(
     formatAmount(String(value))
@@ -59,7 +62,7 @@ export const AmountInput = (props?: TextFieldProps) => {
     <TextField
       {...rest}
       onChange={handleChange}
-      placeholder='Amount'
+      placeholder={t('transactions.amount')}
       value={displayValue}
       slotProps={{
         ...props?.slotProps,

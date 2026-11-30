@@ -63,7 +63,7 @@ const Content: React.FC<Pick<AppProps, 'appBarSlot'>> = ({ appBarSlot }) => {
           tabs={tabs}
           value={activeTab}
           onChange={handleChange}
-          ariaLabel='budtr-aria'
+          ariaLabel='Budtr'
         />
         {tabs.map((tab, index) => (
           <TabContainer
