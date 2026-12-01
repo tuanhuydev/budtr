@@ -177,7 +177,11 @@ const budtrTranslations = {
         BANK: 'Bank',
         INVESTMENT: 'Investment',
         PHYSICAL: 'Physical',
+        BALANCE: 'Balance account',
+        SAVING: 'Savings',
+        GOLD: 'Gold',
       },
+      subType: 'Kind',
     },
     categories: {
       NONE: 'None',
@@ -382,7 +386,11 @@ const budtrTranslations = {
         BANK: 'Ngân hàng',
         INVESTMENT: 'Đầu tư',
         PHYSICAL: 'Tài sản vật chất',
+        BALANCE: 'Tài khoản thanh toán',
+        SAVING: 'Tiết kiệm',
+        GOLD: 'Vàng',
       },
+      subType: 'Phân loại',
     },
     categories: {
       NONE: 'Không có',

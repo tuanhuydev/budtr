@@ -8,42 +8,66 @@ import { FormAmountInput } from '@/components/form/FormAmountInput';
 import { FormSelect } from '@/components/form/FormSelect';
 import { FormTextField } from '@/components/form/FormTextField';
 import { useBudtrTranslation } from '@/hooks/useI18n';
-import { Asset, AssetType } from '@/types/asset';
-
-const isExpensableByDefault = (type: string) =>
-  type === AssetType.CASH || type === AssetType.BANK;
+import {
+  ASSET_GROUPS,
+  ASSET_SUBTYPES,
+  Asset,
+  AssetGroup,
+  AssetType,
+} from '@/types/asset';
+import {
+  isExpensableByDefault,
+  joinAssetType,
+  needsSubType,
+  splitAssetType,
+} from '@/utils/assetType';
 
 const getDefaultValues = (asset?: Asset | null) => ({
   name: asset?.name ?? '',
-  type: asset?.type ?? '',
+  ...splitAssetType(asset?.type),
   currentBalance: asset ? String(asset.currentBalance) : '',
   currency: 'VND',
   expensable: asset ? (asset.expensable ?? true) : false,
 });
 
-const buildSchema = (msgs: {
-  nameRequired: string;
-  typeRequired: string;
-  balanceInvalid: string;
-}) =>
-  z.object({
-    name: z.string().min(1, msgs.nameRequired),
-    type: z
-      .string()
-      .refine(
-        v => Object.values(AssetType).includes(v as AssetType),
-        msgs.typeRequired
-      ),
-    currentBalance: z
-      .string()
-      .min(1, msgs.balanceInvalid)
-      .refine(
-        v => !Number.isNaN(Number(v)) && Number(v) > 0,
-        msgs.balanceInvalid
-      ),
-    currency: z.string(),
-    expensable: z.boolean(),
-  });
+const buildSchema = (
+  msgs: {
+    nameRequired: string;
+    typeRequired: string;
+    balanceInvalid: string;
+  },
+  /** Group of the asset being edited, which may stay unclassified. */
+  legacyGroup: string
+) =>
+  z
+    .object({
+      name: z.string().min(1, msgs.nameRequired),
+      group: z
+        .string()
+        .refine(
+          v => Object.values(AssetType).includes(v as AssetType),
+          msgs.typeRequired
+        ),
+      subType: z.string(),
+      currentBalance: z
+        .string()
+        .min(1, msgs.balanceInvalid)
+        .refine(
+          v => !Number.isNaN(Number(v)) && Number(v) > 0,
+          msgs.balanceInvalid
+        ),
+      currency: z.string(),
+      expensable: z.boolean(),
+    })
+    .superRefine(({ group, subType }, ctx) => {
+      if (needsSubType(group) && !subType && group !== legacyGroup) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['subType'],
+          message: msgs.typeRequired,
+        });
+      }
+    });
 
 type AssetFormValues = z.infer<ReturnType<typeof buildSchema>>;
 
@@ -64,14 +88,20 @@ interface AssetFormProps {
 export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
   const { t } = useBudtrTranslation();
 
+  const initial = splitAssetType(asset?.type);
+  const legacyGroup = initial.subType ? '' : initial.group;
+
   const schema = useMemo(
     () =>
-      buildSchema({
-        nameRequired: t('assets.nameRequired'),
-        typeRequired: t('assets.typeRequired'),
-        balanceInvalid: t('assets.currentBalanceInvalid'),
-      }),
-    [t]
+      buildSchema(
+        {
+          nameRequired: t('assets.nameRequired'),
+          typeRequired: t('assets.typeRequired'),
+          balanceInvalid: t('assets.currentBalanceInvalid'),
+        },
+        legacyGroup
+      ),
+    [t, legacyGroup]
   );
 
   const { control, handleSubmit, reset, setValue } = useForm<AssetFormValues>({
@@ -81,7 +111,10 @@ export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
 
   // A new asset follows its type's default until the user flips the switch.
   const expensableTouched = useRef(false);
-  const type = useWatch({ control, name: 'type' });
+  const group = useWatch({ control, name: 'group' });
+  const subType = useWatch({ control, name: 'subType' });
+  const type = joinAssetType(group, subType);
+  const subTypes = ASSET_SUBTYPES[group as AssetGroup] ?? [];
 
   useEffect(() => {
     expensableTouched.current = false;
@@ -97,7 +130,7 @@ export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
   const onSubmit = (values: AssetFormValues) => {
     onSave({
       name: values.name.trim(),
-      type: values.type as AssetType,
+      type: joinAssetType(values.group, values.subType),
       currentBalance: Number(values.currentBalance),
       currency: values.currency,
       expensable: values.expensable,
@@ -118,13 +151,32 @@ export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
         variant='outlined'
         fullWidth
       />
-      <FormSelect name='type' control={control} label={t('assets.assetType')}>
-        {Object.values(AssetType).map(typeValue => (
-          <MenuItem key={typeValue} value={typeValue}>
-            {t(`assets.type.${typeValue}`)}
+      <FormSelect name='group' control={control} label={t('assets.assetType')}>
+        {ASSET_GROUPS.map(value => (
+          <MenuItem
+            key={value}
+            value={value}
+            onClick={() => {
+              if (value !== group) setValue('subType', '');
+            }}
+          >
+            {t(`assets.type.${value}`)}
           </MenuItem>
         ))}
       </FormSelect>
+      {subTypes.length > 0 && (
+        <FormSelect
+          name='subType'
+          control={control}
+          label={t('assets.subType')}
+        >
+          {subTypes.map(value => (
+            <MenuItem key={value} value={value}>
+              {t(`assets.type.${value}`)}
+            </MenuItem>
+          ))}
+        </FormSelect>
+      )}
       <Box sx={{ display: 'flex', gap: 2 }}>
         <FormAmountInput
           name='currentBalance'

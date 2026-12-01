@@ -13,6 +13,9 @@ const ASSET_TYPE_COLOR: Record<AssetType, string> = {
   [AssetType.BANK]: '#3B82A0',
   [AssetType.INVESTMENT]: '#D9A441',
   [AssetType.PHYSICAL]: '#8C7BB5',
+  [AssetType.BALANCE]: '#6AA89A',
+  [AssetType.SAVING]: '#1E459C',
+  [AssetType.GOLD]: '#BA7517',
 };
 
 interface AssetSummaryProps {
@@ -25,15 +28,15 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
 
   const { totalBalance, typeBreakdown, defaultCurrency } = useMemo(() => {
     let totalBalance = 0;
-    const assetsByType: Record<
+    const assetsByType = Object.fromEntries(
+      Object.values(AssetType).map(type => [
+        type,
+        { count: 0, balance: 0, currency: 'VND' },
+      ])
+    ) as Record<
       AssetType,
       { count: number; balance: number; currency: string }
-    > = {
-      [AssetType.CASH]: { count: 0, balance: 0, currency: 'VND' },
-      [AssetType.BANK]: { count: 0, balance: 0, currency: 'VND' },
-      [AssetType.INVESTMENT]: { count: 0, balance: 0, currency: 'VND' },
-      [AssetType.PHYSICAL]: { count: 0, balance: 0, currency: 'VND' },
-    };
+    >;
 
     // Determine most common currency
     const currencyCounts: Record<string, number> = {};
@@ -47,6 +50,7 @@ export const AssetSummary = ({ assets }: AssetSummaryProps) => {
 
     for (const asset of assets) {
       totalBalance += asset.currentBalance;
+      if (!assetsByType[asset.type]) continue; // a type this build predates
       assetsByType[asset.type].count += 1;
       assetsByType[asset.type].balance += asset.currentBalance;
       // Use asset's currency or default
