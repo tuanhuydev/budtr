@@ -22,6 +22,7 @@ import { useBudtrTranslation } from '@/hooks/useI18n';
 import type { Asset } from '@/types/asset';
 import { ExpenseBehavior } from '@/types/common';
 import { Transaction, ExpenseCategory, ExpenseType } from '@/types/transaction';
+import { getSourceOptions, isIneligibleSource } from '@/utils/assetOptions';
 import { fromDateInput, toDateInput } from '@/utils/formDate';
 
 const DEFAULT_CURRENCY = 'VND';
@@ -94,6 +95,8 @@ const getDefaultValues = (tx?: Partial<Transaction>): TransactionFormValues => {
 interface TransactionFormProps {
   transaction?: Partial<Transaction>;
   assets: Asset[];
+  /** Assets an expense can be paid from. */
+  expenseAssets: Asset[];
   /** Resolves true when the save succeeded. */
   onSave: (
     data: Partial<Transaction>,
@@ -127,6 +130,7 @@ const FormField = ({
 export const TransactionForm = ({
   transaction,
   assets,
+  expenseAssets,
   onSave,
   onCancel,
 }: TransactionFormProps) => {
@@ -177,6 +181,21 @@ export const TransactionForm = ({
       setValue('target', '');
     }
   }, [target, targetOptions, setValue]);
+
+  const savedExpenseSource =
+    transaction?.type === ExpenseType.EXPENSE ? transaction.source : undefined;
+  const sourceOptions = useMemo(
+    () => getSourceOptions(type, assets, expenseAssets, savedExpenseSource),
+    [type, assets, expenseAssets, savedExpenseSource]
+  );
+
+  // Switching to an expense can make the chosen source ineligible. Transfers
+  // pick from every asset.
+  useEffect(() => {
+    if (!isTransfer && isIneligibleSource(source, assets, sourceOptions)) {
+      setValue('source', '');
+    }
+  }, [isTransfer, source, assets, sourceOptions, setValue]);
 
   useEffect(() => {
     reset(getDefaultValues(transaction));
@@ -239,14 +258,14 @@ export const TransactionForm = ({
               name='source'
               control={control}
               fullWidth
-              disabled={assets?.length <= 0}
+              disabled={sourceOptions.length <= 0}
             >
               <MenuItem value=''>
-                {assets?.length <= 0
+                {sourceOptions.length <= 0
                   ? t('overview.noSourcesAvailable')
                   : t('overview.selectSource')}
               </MenuItem>
-              {assets.map(asset => (
+              {sourceOptions.map(asset => (
                 <MenuItem key={asset.id} value={asset.id}>
                   {asset.name}
                 </MenuItem>

@@ -108,6 +108,11 @@ export interface CreateAssetParams {
   name: string;
   type: string;
   currentBalance: number;
+  expensable?: boolean;
+}
+
+export interface FetchAssetsParams {
+  expensable?: boolean;
 }
 
 export interface UpdateAssetParams extends CreateAssetParams {
@@ -260,8 +265,15 @@ export const budgetsApi = {
 };
 
 export const assetsApi = {
-  fetchAssets: async (apiClient: ApiClient): Promise<Asset[]> => {
-    const response = await apiClient.request(`${AUTH_URL}/assets`, {
+  fetchAssets: async (
+    apiClient: ApiClient,
+    params?: FetchAssetsParams
+  ): Promise<Asset[]> => {
+    const query =
+      params?.expensable === undefined
+        ? ''
+        : `?expensable=${params.expensable}`;
+    const response = await apiClient.request(`${AUTH_URL}/assets${query}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',

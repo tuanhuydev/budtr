@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   assetsApi,
   CreateAssetParams,
+  FetchAssetsParams,
   UpdateAssetParams,
 } from '../../services/api';
 import type { ApiClient } from '../../types/shell';
@@ -10,12 +11,12 @@ import { useShellService } from '../useShellService';
 
 export const ASSETS_QUERY_KEY = 'assets';
 
-export const useAssets = () => {
+export const useAssets = (params?: FetchAssetsParams) => {
   const apiClient = useShellService<ApiClient>('apiClient');
 
   return useQuery({
-    queryKey: [ASSETS_QUERY_KEY],
-    queryFn: () => assetsApi.fetchAssets(apiClient!),
+    queryKey: [ASSETS_QUERY_KEY, params ?? {}],
+    queryFn: () => assetsApi.fetchAssets(apiClient!, params),
     enabled: !!apiClient,
   });
 };

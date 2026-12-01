@@ -36,6 +36,8 @@ export const OverviewLanding = () => {
     });
 
   const { data: assets = [], isLoading: assetsLoading } = useAssets();
+  const { data: expenseAssets = [], isLoading: expenseAssetsLoading } =
+    useAssets({ expensable: true });
 
   const transactions = dailyTransactions?.transactions ?? [];
 
@@ -44,7 +46,9 @@ export const OverviewLanding = () => {
       <Box sx={GridSx}>
         <Row
           left={
-            dailyTransactionsLoading || assetsLoading ? (
+            dailyTransactionsLoading ||
+            assetsLoading ||
+            expenseAssetsLoading ? (
               <Box sx={LoadingContainerSx}>
                 <CircularProgress />
               </Box>
@@ -52,6 +56,7 @@ export const OverviewLanding = () => {
               <DailySpendContainer
                 transactions={transactions}
                 assets={assets}
+                expenseAssets={expenseAssets}
               />
             )
           }

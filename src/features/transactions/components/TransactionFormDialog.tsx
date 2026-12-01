@@ -17,6 +17,7 @@ interface TransactionFormDialogProps {
   open: boolean;
   transaction?: Partial<Transaction> | null;
   assets: Asset[];
+  expenseAssets: Asset[];
   onSave: (
     data: Partial<Transaction>,
     options?: { keepOpen?: boolean }
@@ -30,6 +31,7 @@ export const TransactionFormDialog = ({
   open,
   transaction,
   assets,
+  expenseAssets,
   onSave,
   onClose,
   onDelete,
@@ -58,6 +60,7 @@ export const TransactionFormDialog = ({
         <TransactionForm
           transaction={transaction ?? undefined}
           assets={assets}
+          expenseAssets={expenseAssets}
           onSave={onSave}
           onCancel={onClose}
         />

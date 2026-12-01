@@ -86,6 +86,8 @@ export const TransactionLanding = () => {
     { keepPreviousData: true }
   );
   const { data: assets = [], isLoading: assetsLoading } = useAssets();
+  const { data: expenseAssets = [], isLoading: expenseAssetsLoading } =
+    useAssets({ expensable: true });
   const createTransactionMutation = useCreateTransaction();
   const updateTransactionMutation = useUpdateTransaction();
   const deleteTransactionMutation = useDeleteTransaction();
@@ -216,7 +218,7 @@ export const TransactionLanding = () => {
     setDeleteDialogOpen(false);
   };
 
-  if (transactionsLoading || assetsLoading) {
+  if (transactionsLoading || assetsLoading || expenseAssetsLoading) {
     return (
       <Box sx={LoadingContainerSx}>
         <CircularProgress />
@@ -297,6 +299,7 @@ export const TransactionLanding = () => {
         open={modalOpen}
         transaction={selectedTransaction}
         assets={assets}
+        expenseAssets={expenseAssets}
         onSave={handleSave}
         onClose={handleModalClose}
         onDelete={
