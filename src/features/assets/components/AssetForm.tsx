@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Box, Button, MenuItem } from '@mui/material';
-import { useEffect, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { Box, Button, FormControlLabel, MenuItem, Switch } from '@mui/material';
+import { useEffect, useMemo, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { FormAmountInput } from '@/components/form/FormAmountInput';
@@ -9,6 +9,17 @@ import { FormSelect } from '@/components/form/FormSelect';
 import { FormTextField } from '@/components/form/FormTextField';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { Asset, AssetType } from '@/types/asset';
+
+const isExpensableByDefault = (type: string) =>
+  type === AssetType.CASH || type === AssetType.BANK;
+
+const getDefaultValues = (asset?: Asset | null) => ({
+  name: asset?.name ?? '',
+  type: asset?.type ?? '',
+  currentBalance: asset ? String(asset.currentBalance) : '',
+  currency: 'VND',
+  expensable: asset ? (asset.expensable ?? true) : false,
+});
 
 const buildSchema = (msgs: {
   nameRequired: string;
@@ -31,6 +42,7 @@ const buildSchema = (msgs: {
         msgs.balanceInvalid
       ),
     currency: z.string(),
+    expensable: z.boolean(),
   });
 
 type AssetFormValues = z.infer<ReturnType<typeof buildSchema>>;
@@ -40,6 +52,7 @@ export type AssetSaveData = {
   type: AssetType;
   currentBalance: number;
   currency: string;
+  expensable: boolean;
 };
 
 interface AssetFormProps {
@@ -61,24 +74,25 @@ export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
     [t]
   );
 
-  const { control, handleSubmit, reset } = useForm<AssetFormValues>({
+  const { control, handleSubmit, reset, setValue } = useForm<AssetFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: asset?.name ?? '',
-      type: asset?.type ?? '',
-      currentBalance: asset ? String(asset.currentBalance) : '',
-      currency: 'VND',
-    },
+    defaultValues: getDefaultValues(asset),
   });
 
+  // A new asset follows its type's default until the user flips the switch.
+  const expensableTouched = useRef(false);
+  const type = useWatch({ control, name: 'type' });
+
   useEffect(() => {
-    reset({
-      name: asset?.name ?? '',
-      type: asset?.type ?? '',
-      currentBalance: asset ? String(asset.currentBalance) : '',
-      currency: 'VND',
-    });
+    expensableTouched.current = false;
+    reset(getDefaultValues(asset));
   }, [asset, reset]);
+
+  useEffect(() => {
+    if (!asset && !expensableTouched.current) {
+      setValue('expensable', isExpensableByDefault(type));
+    }
+  }, [asset, type, setValue]);
 
   const onSubmit = (values: AssetFormValues) => {
     onSave({
@@ -86,6 +100,7 @@ export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
       type: values.type as AssetType,
       currentBalance: Number(values.currentBalance),
       currency: values.currency,
+      expensable: values.expensable,
     });
   };
 
@@ -125,6 +140,24 @@ export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
           sx={{ width: 80 }}
         />
       </Box>
+      <Controller
+        name='expensable'
+        control={control}
+        render={({ field }) => (
+          <FormControlLabel
+            label={t('assets.expensable')}
+            control={
+              <Switch
+                checked={field.value}
+                onChange={event => {
+                  expensableTouched.current = true;
+                  field.onChange(event.target.checked);
+                }}
+              />
+            }
+          />
+        )}
+      />
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1 }}>
         <Button variant='text' color='primary' type='button' onClick={onCancel}>
           {t('common.cancel')}

@@ -11,6 +11,8 @@ export type Asset = {
   type: AssetType;
   currentBalance: number;
   currency?: string;
+  /** Whether expenses can be paid from this asset. */
+  expensable?: boolean;
   userId?: string;
   createdAt?: string; // ISO 8601 format
   updatedAt?: string; // ISO 8601 format

@@ -171,6 +171,7 @@ const budtrTranslations = {
       nameRequired: 'Name is required',
       typeRequired: 'Type is required',
       currentBalanceInvalid: 'Current balance must be a valid number',
+      expensable: 'Can pay expenses',
       type: {
         CASH: 'Cash',
         BANK: 'Bank',
@@ -375,6 +376,7 @@ const budtrTranslations = {
       nameRequired: 'Tên là bắt buộc',
       typeRequired: 'Loại tài sản là bắt buộc',
       currentBalanceInvalid: 'Số dư hiện tại phải là số hợp lệ',
+      expensable: 'Dùng để chi tiêu',
       type: {
         CASH: 'Tiền mặt',
         BANK: 'Ngân hàng',

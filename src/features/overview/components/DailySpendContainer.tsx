@@ -33,6 +33,7 @@ import {
   ExpenseType,
 } from '@/types/common';
 import { Transaction } from '@/types/transaction';
+import { getSourceOptions, isIneligibleSource } from '@/utils/assetOptions';
 
 const DEFAULT_FORM_VALUES: CreateTransactionDTO = {
   type: ExpenseType.EXPENSE,
@@ -48,11 +49,13 @@ const SUGGESTION_DEBOUNCE_MS = 400;
 interface DailySpendContainerProps {
   transactions: Transaction[];
   assets: Asset[];
+  expenseAssets: Asset[];
 }
 
 export const DailySpendContainer = ({
   transactions,
   assets,
+  expenseAssets,
 }: DailySpendContainerProps) => {
   const { t } = useBudtrTranslation();
   const createTransactionMutation = useCreateTransaction();
@@ -61,6 +64,19 @@ export const DailySpendContainer = ({
     useState<CreateTransactionDTO>(DEFAULT_FORM_VALUES);
   const [debouncedAmount, setDebouncedAmount] = useState(0);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
+
+  const sourceOptions = getSourceOptions(formData.type, assets, expenseAssets);
+  const sourceIneligible = isIneligibleSource(
+    formData.source,
+    assets,
+    sourceOptions
+  );
+
+  useEffect(() => {
+    if (sourceIneligible) {
+      setFormData(prev => ({ ...prev, source: '' }));
+    }
+  }, [sourceIneligible]);
 
   useEffect(() => {
     const id = setTimeout(
@@ -183,15 +199,15 @@ export const DailySpendContainer = ({
                 fullWidth
                 value={formData.source}
                 onChange={handleFieldChange('source')}
-                disabled={assets?.length <= 0}
+                disabled={sourceOptions.length <= 0}
                 displayEmpty
               >
                 <MenuItem value=''>
-                  {assets?.length <= 0
+                  {sourceOptions.length <= 0
                     ? t('overview.noSourcesAvailable')
                     : t('overview.selectSource')}
                 </MenuItem>
-                {assets.map(asset => (
+                {sourceOptions.map(asset => (
                   <MenuItem value={asset.id} key={asset.id}>
                     {asset.name}
                   </MenuItem>
