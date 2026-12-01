@@ -9,6 +9,7 @@ import {
   Select,
   SelectChangeEvent,
   SxProps,
+  TextField,
   Typography,
 } from '@mui/material';
 import { ReactNode, useEffect, useState } from 'react';
@@ -126,7 +127,10 @@ export const DailySpendContainer = ({
 
   const handleSave = async () => {
     try {
-      await createTransactionMutation.mutateAsync(formData);
+      await createTransactionMutation.mutateAsync({
+        ...formData,
+        description: formData.description?.trim() || undefined,
+      });
       setFormData(DEFAULT_FORM_VALUES);
     } catch (error) {
       // eslint-disable-next-line no-console
@@ -229,6 +233,23 @@ export const DailySpendContainer = ({
               </Select>
             )}
           </Box>
+          {/* Above the amount so suggestions don't cover it. */}
+          {labelled(
+            t('transactions.description'),
+            <TextField
+              fullWidth
+              value={formData.description ?? ''}
+              onChange={event =>
+                setFormData(prev => ({
+                  ...prev,
+                  description: event.target.value,
+                }))
+              }
+              slotProps={{
+                htmlInput: { 'aria-label': t('transactions.description') },
+              }}
+            />
+          )}
           <Box sx={AmountFieldContainerSx}>
             <Box sx={AmountRowSx}>
               <AmountInput
