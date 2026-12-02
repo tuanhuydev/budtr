@@ -37,3 +37,15 @@ export const AssetIcon = (props: SvgIconProps) => (
     <path d='M3 10h18M16 14.5h2' {...strokeProps} />
   </SvgIcon>
 );
+
+export const ProfileIcon = (props: SvgIconProps) => (
+  <SvgIcon {...props} viewBox='0 0 24 24'>
+    <path
+      d='M4 20h16M6 20v-6m6 6V9m6 11V4'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth='2'
+      strokeLinecap='round'
+    />
+  </SvgIcon>
+);

@@ -23,6 +23,9 @@ const ASSET_TYPE_COLOR: Record<
   [AssetType.BANK]: 'primary',
   [AssetType.INVESTMENT]: 'warning',
   [AssetType.PHYSICAL]: 'secondary',
+  [AssetType.BALANCE]: 'primary',
+  [AssetType.SAVING]: 'primary',
+  [AssetType.GOLD]: 'warning',
 };
 
 export const AssetCard = ({ asset, onEdit, onDelete }: AssetCardProps) => {

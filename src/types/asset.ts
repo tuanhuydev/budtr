@@ -3,7 +3,28 @@ export enum AssetType {
   BANK = 'BANK',
   INVESTMENT = 'INVESTMENT',
   PHYSICAL = 'PHYSICAL',
+  BALANCE = 'BALANCE',
+  SAVING = 'SAVING',
+  GOLD = 'GOLD',
 }
+
+export type AssetGroup =
+  | AssetType.BANK
+  | AssetType.PHYSICAL
+  | AssetType.INVESTMENT;
+
+export const ASSET_GROUPS: AssetGroup[] = [
+  AssetType.BANK,
+  AssetType.PHYSICAL,
+  AssetType.INVESTMENT,
+];
+
+/** Types offered under a group; INVESTMENT has no second choice. */
+export const ASSET_SUBTYPES: Record<AssetGroup, AssetType[]> = {
+  [AssetType.BANK]: [AssetType.BALANCE, AssetType.SAVING],
+  [AssetType.PHYSICAL]: [AssetType.CASH, AssetType.GOLD],
+  [AssetType.INVESTMENT]: [],
+};
 
 export type Asset = {
   id: string;

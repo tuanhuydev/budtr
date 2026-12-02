@@ -9,6 +9,13 @@ import type {
   SpendingTrendsChart,
 } from '../types/charts';
 import { ExpenseBehavior } from '../types/common';
+import type {
+  FinancialProfile,
+  FinancialProfileData,
+  ProfileAnalysis,
+  ProfileHealth,
+  ProfileSuggestions,
+} from '../types/financialProfile';
 import type { ApiClient } from '../types/shell';
 import type { Transaction } from '../types/transaction';
 
@@ -417,4 +424,41 @@ export const chartsApi = {
 
   fetchSavingsProgress: (apiClient: ApiClient) =>
     fetchChart<SavingsProgressChart>(apiClient, 'savings_progress'),
+};
+
+async function requestProfile<T>(
+  apiClient: ApiClient,
+  path: string,
+  init: RequestInit = { method: 'GET' }
+): Promise<T> {
+  const response = await apiClient.request(
+    `${AUTH_URL}/financial-profile${path}`,
+    { ...init, headers: { 'Content-Type': 'application/json' } }
+  );
+  if (!response.ok) {
+    throw new Error(`Financial profile request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+const tzQuery = () => `?tz=${encodeURIComponent(getTzOffset())}`;
+
+export const financialProfileApi = {
+  fetch: (apiClient: ApiClient) =>
+    requestProfile<{ profile: FinancialProfile | null }>(apiClient, ''),
+
+  save: (apiClient: ApiClient, data: FinancialProfileData) =>
+    requestProfile<{ profile: FinancialProfile }>(apiClient, '', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  fetchSuggestions: (apiClient: ApiClient) =>
+    requestProfile<ProfileSuggestions>(apiClient, `/suggestions${tzQuery()}`),
+
+  fetchHealth: (apiClient: ApiClient) =>
+    requestProfile<ProfileHealth>(apiClient, `/health${tzQuery()}`),
+
+  fetchAnalysis: (apiClient: ApiClient) =>
+    requestProfile<ProfileAnalysis>(apiClient, `/analysis${tzQuery()}`),
 };

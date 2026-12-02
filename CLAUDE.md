@@ -15,7 +15,7 @@ pnpm format       # Prettier write
 pnpm format:check # Prettier check
 ```
 
-No test suite is configured yet.
+`pnpm test` runs Vitest over `src/**/*.test.ts` (pure logic only).
 
 ## Environment
 
@@ -47,6 +47,10 @@ DataGrid pagination is **0-based** on the frontend but the API expects **1-based
 ### Translations (i18n)
 
 Translations are **not** loaded from external files — they are hardcoded in `src/hooks/useI18n.ts` (English + Vietnamese). To add a new string, add it to both locale objects there. Always use `useBudtrTranslation()` (not `useTranslation` from react-i18next directly), which scopes lookups to the `budtr:` namespace.
+
+### Financial Profile tab
+
+`src/features/financial-profile/`: onboarding until a profile exists, then a dashboard of cards with per-section edit dialogs. Derived figures come from the API (`financialProfileApi`) and are not recomputed here. One zod schema covers the whole profile (`utils/formValues.ts`); a dialog shows one section but saves all of it. Suggestions are applied only on the user's click. Transaction and asset mutations invalidate `FINANCIAL_PROFILE_QUERY_KEY`.
 
 ### UI conventions
 

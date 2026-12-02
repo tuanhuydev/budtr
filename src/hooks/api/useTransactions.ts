@@ -16,6 +16,7 @@ import {
 import type { ApiClient } from '../../types/shell';
 import { useShellService } from '../useShellService';
 
+import { FINANCIAL_PROFILE_QUERY_KEY } from './financialProfileKey';
 import { ASSETS_QUERY_KEY } from './useAssets';
 import { STATS_QUERY_KEY } from './useStats';
 
@@ -68,6 +69,9 @@ export const useCreateTransaction = () => {
       queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [STATS_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+      queryClient.invalidateQueries({
+        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
+      });
     },
   });
 };
@@ -83,6 +87,9 @@ export const useUpdateTransaction = () => {
       queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [STATS_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+      queryClient.invalidateQueries({
+        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
+      });
     },
   });
 };
@@ -110,6 +117,9 @@ export const useDeleteTransaction = () => {
       queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [STATS_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+      queryClient.invalidateQueries({
+        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
+      });
     },
   });
 };

@@ -9,6 +9,8 @@ import {
 import type { ApiClient } from '../../types/shell';
 import { useShellService } from '../useShellService';
 
+import { FINANCIAL_PROFILE_QUERY_KEY } from './financialProfileKey';
+
 export const ASSETS_QUERY_KEY = 'assets';
 
 export const useAssets = (params?: FetchAssetsParams) => {
@@ -30,6 +32,9 @@ export const useCreateAsset = () => {
       assetsApi.createAsset(apiClient!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+      queryClient.invalidateQueries({
+        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
+      });
     },
   });
 };
@@ -43,6 +48,9 @@ export const useUpdateAsset = () => {
       assetsApi.updateAsset(apiClient!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+      queryClient.invalidateQueries({
+        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
+      });
     },
   });
 };
@@ -55,6 +63,9 @@ export const useDeleteAsset = () => {
     mutationFn: (id: string | number) => assetsApi.deleteAsset(apiClient!, id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+      queryClient.invalidateQueries({
+        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
+      });
     },
   });
 };
