@@ -89,39 +89,37 @@ export const AssetCard = ({
         {asset.name}
       </Typography>
 
-      <Box sx={balanceContainerSx}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant='caption' component='p' color='text.secondary'>
-            {t('assets.currentBalance')}
-          </Typography>
-          <Typography variant='h5' component='p' sx={tabularNums}>
-            {showBalance
-              ? `${asset.currentBalance.toLocaleString()} ${asset.currency || 'VND'}`
-              : HIDDEN_BALANCE_PATTERN}
-          </Typography>
-        </Box>
-        <Box sx={metaSx}>
-          {asset.updatedAt && (
-            <Typography variant='caption' color='text.secondary'>
-              {t('assets.updated')}{' '}
-              {new Date(asset.updatedAt).toLocaleDateString()}
-            </Typography>
+      <Box sx={balanceRowSx}>
+        <Typography
+          variant='h5'
+          component='p'
+          noWrap
+          aria-label={t('assets.currentBalance')}
+          sx={balanceSx}
+        >
+          {showBalance
+            ? `${asset.currentBalance.toLocaleString()} ${asset.currency || 'VND'}`
+            : HIDDEN_BALANCE_PATTERN}
+        </Typography>
+        <IconButton
+          size='small'
+          onClick={() => setShowBalance(!showBalance)}
+          aria-label={t(
+            showBalance ? 'assets.hideBalance' : 'assets.showBalance'
           )}
-          <IconButton
-            size='small'
-            onClick={() => setShowBalance(!showBalance)}
-            aria-label={t(
-              showBalance ? 'assets.hideBalance' : 'assets.showBalance'
-            )}
-          >
-            {showBalance ? (
-              <VisibilityOff fontSize='small' />
-            ) : (
-              <Visibility fontSize='small' />
-            )}
-          </IconButton>
-        </Box>
+        >
+          {showBalance ? (
+            <VisibilityOff fontSize='small' />
+          ) : (
+            <Visibility fontSize='small' />
+          )}
+        </IconButton>
       </Box>
+      {asset.updatedAt && (
+        <Typography component='p' sx={updatedSx}>
+          {t('assets.updated')} {new Date(asset.updatedAt).toLocaleDateString()}
+        </Typography>
+      )}
     </Box>
   );
 };
@@ -156,16 +154,18 @@ const actionsSx = {
   flexShrink: 0,
 };
 
-const balanceContainerSx = {
+const balanceRowSx = {
   display: 'flex',
-  alignItems: 'flex-end',
+  alignItems: 'center',
   justifyContent: 'space-between',
   gap: 1,
 };
 
-const metaSx = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-end',
-  flexShrink: 0,
+const balanceSx = { ...tabularNums, minWidth: 0 };
+
+const updatedSx = {
+  mt: 0.5,
+  fontSize: 11,
+  lineHeight: 1.3,
+  color: 'text.disabled',
 };
