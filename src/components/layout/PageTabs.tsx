@@ -1,12 +1,7 @@
 import { Box, SxProps, Tab, Tabs } from '@mui/material';
 import { SyntheticEvent } from 'react';
 
-import {
-  AssetIcon,
-  OverviewIcon,
-  ProfileIcon,
-  TransactionsIcon,
-} from '../icons/TabIcons';
+import { OverviewIcon, ProfileIcon, TransactionsIcon } from '../icons/TabIcons';
 
 export interface PageTabItem {
   id: string;
@@ -16,7 +11,6 @@ export interface PageTabItem {
 const ICONS: Record<string, typeof OverviewIcon> = {
   overview: OverviewIcon,
   transactions: TransactionsIcon,
-  asset: AssetIcon,
   profile: ProfileIcon,
 };
 

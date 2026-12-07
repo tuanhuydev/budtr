@@ -6,7 +6,6 @@ import { PageTabs } from './components/layout/PageTabs';
 import { TabContainer } from './components/PageContainer';
 import { QueryProvider } from './components/providers/QueryProvider';
 import { ThemeProvider } from './components/providers/ThemeProvider';
-import { AssetManagementLanding } from './features/assets/AssetManagementLanding';
 import { FinancialProfileLanding } from './features/financial-profile/FinancialProfileLanding';
 import { OverviewLanding } from './features/overview/OverviewLanding';
 import { TransactionLanding } from './features/transactions/TransactionLanding';
@@ -14,7 +13,8 @@ import { useBudtrTranslation } from './hooks/useI18n';
 import { getStorage, initStorage } from './utils/storage';
 import { visuallyHidden } from './utils/visuallyHidden';
 
-const TAB_IDS = ['overview', 'transactions', 'asset', 'profile'] as const;
+// Assets live in Financial Profile's Net worth section, not in a tab.
+const TAB_IDS = ['overview', 'transactions', 'profile'] as const;
 
 const readStoredTab = () => getStorage(TAB_IDS.length).get('activeTab');
 
@@ -45,11 +45,6 @@ const Content: React.FC<Pick<AppProps, 'appBarSlot'>> = ({ appBarSlot }) => {
       id: 'transactions',
       label: t('tabs.transactions'),
       content: <TransactionLanding />,
-    },
-    {
-      id: 'asset',
-      label: t('tabs.asset'),
-      content: <AssetManagementLanding />,
     },
     {
       id: 'profile',
