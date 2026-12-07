@@ -1,7 +1,15 @@
 import { ThemeProvider as BudtrThemeProvider } from '@mui/material/styles';
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+} from 'react';
 
-import budtrTheme, { budtrDarkTheme } from '@/configs/theme';
+import { budtrDarkTheme, budtrTheme } from '@/configs/theme';
+import type { ColorMode, ColorModeService } from '@/types/shell';
 
 interface ThemeContextType {
   isDarkMode: boolean;
@@ -18,22 +26,62 @@ export const useTheme = () => {
   return context;
 };
 
-interface ThemeProviderProps {
-  children: ReactNode;
-}
+const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const [isDarkMode, setIsDarkMode] = useState(false);
+// Looked up directly (not via getShellService) so standalone dev, where the
+// shell is absent, falls back quietly instead of warning on every render.
+const getColorModeService = (): ColorModeService | null => {
+  const registry =
+    typeof window === 'undefined' ? undefined : window.__SHELL_SERVICES__;
+  if (!registry || registry.has?.('colorMode') === false) return null;
+  return registry.get<ColorModeService>('colorMode');
+};
 
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-  };
+const subscribe = (onChange: () => void) => {
+  const service = getColorModeService();
+  if (service) return service.subscribe(onChange);
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
 
-  const currentTheme = isDarkMode ? budtrDarkTheme : budtrTheme;
+const getMode = (): ColorMode => {
+  const service = getColorModeService();
+  if (service) return service.getMode();
+  return typeof window !== 'undefined' &&
+    window.matchMedia?.(DARK_QUERY).matches
+    ? 'dark'
+    : 'light';
+};
+
+const getServerMode = (): ColorMode => 'light';
+
+/**
+ * Follows the shell's colour mode (the `colorMode` shell service) live, so
+ * Budtr switches with the shell's account-menu toggle without a reload.
+ * Standalone it follows prefers-color-scheme.
+ */
+export const ThemeProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
+  const mode = useSyncExternalStore(subscribe, getMode, getServerMode);
+  const isDarkMode = mode === 'dark';
+
+  const toggleTheme = useCallback(() => {
+    getColorModeService()?.setPreference(isDarkMode ? 'light' : 'dark');
+  }, [isDarkMode]);
+
+  const value = useMemo(
+    () => ({ isDarkMode, toggleTheme }),
+    [isDarkMode, toggleTheme]
+  );
 
   return (
-    <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-      <BudtrThemeProvider theme={currentTheme}>{children}</BudtrThemeProvider>
+    <ThemeContext.Provider value={value}>
+      <BudtrThemeProvider theme={isDarkMode ? budtrDarkTheme : budtrTheme}>
+        {children}
+      </BudtrThemeProvider>
     </ThemeContext.Provider>
   );
 };

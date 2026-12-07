@@ -1,4 +1,5 @@
 import { Chip } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { useMemo, useState } from 'react';
 
@@ -21,6 +22,7 @@ export const WeeklyComparison = () => {
   const { t } = useBudtrTranslation();
   const { data: stats, isLoading } = useStats();
   const [mode, setMode] = useState<Mode>('day');
+  const { palette } = useTheme();
 
   const currentWeek = stats?.currentWeek;
   const weeklyComparison = stats?.weeklyComparison;
@@ -33,12 +35,12 @@ export const WeeklyComparison = () => {
           id: 'amount',
           label: t('overview.currentWeekTransactions'),
           data: (currentWeek ?? []).map(d => d.amount),
-          color: '#172733',
+          color: palette.primary.main,
           valueFormatter: fullAmount,
         },
       ],
     }),
-    [currentWeek, t]
+    [currentWeek, t, palette]
   );
 
   const vsLast = useMemo(() => {
