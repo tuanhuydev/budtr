@@ -1,5 +1,6 @@
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
 
+import { WidgetSurfaceContext } from '@/components/ui/WidgetSurfaceContext';
 import {
   useFinancialProfile,
   useProfileSuggestions,
@@ -7,6 +8,7 @@ import {
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 import { Dashboard } from './components/Dashboard';
+import { NetWorthCard } from './components/NetWorthCard';
 import { Onboarding } from './components/Onboarding';
 
 export const FinancialProfileLanding = () => {
@@ -52,5 +54,15 @@ export const FinancialProfileLanding = () => {
       </Box>
     );
   }
-  return <Onboarding suggestions={suggestions.data} />;
+  // Assets can be added before the profile exists; onboarding lists them.
+  return (
+    <>
+      <WidgetSurfaceContext.Provider value='flat'>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+          <NetWorthCard profile={null} />
+        </Box>
+      </WidgetSurfaceContext.Provider>
+      <Onboarding suggestions={suggestions.data} />
+    </>
+  );
 };

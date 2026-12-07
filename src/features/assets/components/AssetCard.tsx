@@ -1,11 +1,13 @@
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { Box, Chip, IconButton, Typography } from '@mui/material';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { HIDDEN_BALANCE_PATTERN } from '@/configs/constants';
+import { tabularNums } from '@/configs/theme';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { Asset, AssetType } from '@/types/asset';
 
@@ -13,6 +15,10 @@ interface AssetCardProps {
   asset: Asset;
   onEdit: (asset: Asset) => void;
   onDelete: (asset: Asset) => void;
+  /** Counted in the profile's emergency fund. */
+  inEmergencyFund?: boolean;
+  /** Section-wide toggle; the card's own button overrides it until it changes. */
+  showBalance?: boolean;
 }
 
 const ASSET_TYPE_COLOR: Record<
@@ -28,20 +34,38 @@ const ASSET_TYPE_COLOR: Record<
   [AssetType.GOLD]: 'warning',
 };
 
-export const AssetCard = ({ asset, onEdit, onDelete }: AssetCardProps) => {
+export const AssetCard = ({
+  asset,
+  onEdit,
+  onDelete,
+  inEmergencyFund,
+  showBalance: showAll = false,
+}: AssetCardProps) => {
   const { t } = useBudtrTranslation();
   const typeColor = ASSET_TYPE_COLOR[asset.type] ?? 'default';
-  const [showBalance, setShowBalance] = useState(false);
+  const [showBalance, setShowBalance] = useState(showAll);
+
+  useEffect(() => setShowBalance(showAll), [showAll]);
 
   return (
     <Box sx={cardSx}>
       <Box sx={topRowSx}>
-        <Chip
-          label={t(`assets.type.${asset.type}`)}
-          color={typeColor}
-          size='small'
-          sx={{ fontWeight: 600 }}
-        />
+        <Box sx={chipsSx}>
+          <Chip
+            label={t(`assets.type.${asset.type}`)}
+            color={typeColor}
+            size='small'
+            sx={{ fontWeight: 600 }}
+          />
+          {inEmergencyFund && (
+            <Chip
+              icon={<ShieldOutlinedIcon />}
+              label={t('assets.inEmergencyFund')}
+              variant='outlined'
+              size='small'
+            />
+          )}
+        </Box>
         <Box sx={actionsSx}>
           <IconButton
             size='small'
@@ -61,21 +85,22 @@ export const AssetCard = ({ asset, onEdit, onDelete }: AssetCardProps) => {
         </Box>
       </Box>
 
-      <Typography variant='h6' sx={{ fontWeight: 700, mt: 1, mb: 0.5 }}>
+      <Typography variant='h6' sx={{ mt: 1, mb: 0.5 }}>
         {asset.name}
       </Typography>
 
-      <Box sx={balanceContainerSx}>
-        <Box>
-          <Typography variant='caption' color='text.secondary'>
-            {t('assets.currentBalance')}
-          </Typography>
-          <Typography variant='h5' sx={{ fontWeight: 700 }}>
-            {showBalance
-              ? `${asset.currentBalance.toLocaleString()} ${asset.currency || 'VND'}`
-              : HIDDEN_BALANCE_PATTERN}
-          </Typography>
-        </Box>
+      <Box sx={balanceRowSx}>
+        <Typography
+          variant='h5'
+          component='p'
+          noWrap
+          aria-label={t('assets.currentBalance')}
+          sx={balanceSx}
+        >
+          {showBalance
+            ? `${asset.currentBalance.toLocaleString()} ${asset.currency || 'VND'}`
+            : HIDDEN_BALANCE_PATTERN}
+        </Typography>
         <IconButton
           size='small'
           onClick={() => setShowBalance(!showBalance)}
@@ -90,6 +115,11 @@ export const AssetCard = ({ asset, onEdit, onDelete }: AssetCardProps) => {
           )}
         </IconButton>
       </Box>
+      {asset.updatedAt && (
+        <Typography component='p' sx={updatedSx}>
+          {t('assets.updated')} {new Date(asset.updatedAt).toLocaleDateString()}
+        </Typography>
+      )}
     </Box>
   );
 };
@@ -100,24 +130,42 @@ const cardSx = {
   border: '1px solid',
   borderColor: 'divider',
   bgcolor: 'background.paper',
-  maxWidth: 400,
+  minWidth: 0,
 };
 
 const topRowSx = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
+  gap: 1,
+};
+
+const chipsSx = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 0.75,
+  minWidth: 0,
 };
 
 const actionsSx = {
   display: 'flex',
   alignItems: 'center',
   gap: 0.5,
+  flexShrink: 0,
 };
 
-const balanceContainerSx = {
+const balanceRowSx = {
   display: 'flex',
-  alignItems: 'flex-end',
+  alignItems: 'center',
   justifyContent: 'space-between',
   gap: 1,
+};
+
+const balanceSx = { ...tabularNums, minWidth: 0 };
+
+const updatedSx = {
+  mt: 0.5,
+  fontSize: 11,
+  lineHeight: 1.3,
+  color: 'text.disabled',
 };

@@ -16,11 +16,23 @@ import { BigNumber, EditButton, Hint, Line } from './shared';
 interface FreedomCardProps {
   profile: FinancialProfile;
   health?: ProfileHealth;
+  /** Total of all assets, from the Net worth section. */
+  netWorth?: number;
   onEdit: () => void;
 }
 
-export const FreedomCard = ({ profile, health, onEdit }: FreedomCardProps) => {
+export const FreedomCard = ({
+  profile,
+  health,
+  netWorth,
+  onEdit,
+}: FreedomCardProps) => {
   const { t } = useBudtrTranslation();
+  const freedomNumber = health?.derived.freedomNumber ?? null;
+  const covered =
+    freedomNumber && netWorth !== undefined
+      ? Math.min(netWorth / freedomNumber, 1)
+      : null;
   const target = profile.expectation.targetAnnualSpend;
   const actual = health?.derived.actualAnnualSpend ?? null;
   const difference =
@@ -32,9 +44,7 @@ export const FreedomCard = ({ profile, health, onEdit }: FreedomCardProps) => {
       loading={!health}
       action={<EditButton onClick={onEdit} />}
     >
-      <BigNumber>
-        {formatMoney(health?.derived.freedomNumber ?? null)}
-      </BigNumber>
+      <BigNumber>{formatMoney(freedomNumber)}</BigNumber>
       <Hint>
         {target === null
           ? t('profile.noTarget')
@@ -43,6 +53,22 @@ export const FreedomCard = ({ profile, health, onEdit }: FreedomCardProps) => {
               rate: toPercent(profile.expectation.withdrawalRate),
             })}
       </Hint>
+      {covered !== null && (
+        <Box sx={{ mt: 2 }}>
+          <LinearProgress
+            variant='determinate'
+            aria-label={t('profile.netWorthCovers')}
+            value={covered * 100}
+            sx={{ height: 8, borderRadius: 1 }}
+          />
+          <Line
+            label={t('profile.netWorthCovers')}
+            value={`${(covered * 100).toLocaleString(undefined, {
+              maximumFractionDigits: 1,
+            })}%`}
+          />
+        </Box>
+      )}
       <Box sx={{ mt: 2 }}>
         <Line
           label={t('profile.actualAnnualSpend')}

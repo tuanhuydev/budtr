@@ -1,7 +1,8 @@
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
+import { ReactNode } from 'react';
 
 import { useBudtrTranslation } from '@/hooks/useI18n';
-import type { Asset } from '@/types/asset';
+import type { Asset, AssetType } from '@/types/asset';
 
 import { AssetForm, type AssetSaveData } from './AssetForm';
 
@@ -10,6 +11,7 @@ interface AssetFormDialogProps {
   asset: Asset | null;
   onSave: (data: AssetSaveData) => void;
   onClose: () => void;
+  extra?: (type: AssetType) => ReactNode;
 }
 
 export const AssetFormDialog = ({
@@ -17,6 +19,7 @@ export const AssetFormDialog = ({
   asset,
   onSave,
   onClose,
+  extra,
 }: AssetFormDialogProps) => {
   const { t } = useBudtrTranslation();
 
@@ -26,7 +29,12 @@ export const AssetFormDialog = ({
         {asset ? t('assets.editAsset') : t('assets.createAsset')}
       </DialogTitle>
       <DialogContent>
-        <AssetForm asset={asset} onSave={onSave} onCancel={onClose} />
+        <AssetForm
+          asset={asset}
+          onSave={onSave}
+          onCancel={onClose}
+          extra={extra}
+        />
       </DialogContent>
     </Dialog>
   );

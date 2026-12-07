@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Box, Button, FormControlLabel, MenuItem, Switch } from '@mui/material';
-import { useEffect, useMemo, useRef } from 'react';
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -83,9 +83,16 @@ interface AssetFormProps {
   asset?: Asset | null;
   onSave: (data: AssetSaveData) => void;
   onCancel: () => void;
+  /** Extra fields shown above the buttons, given the type picked so far. */
+  extra?: (type: AssetType) => ReactNode;
 }
 
-export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
+export const AssetForm = ({
+  asset,
+  onSave,
+  onCancel,
+  extra,
+}: AssetFormProps) => {
   const { t } = useBudtrTranslation();
 
   const initial = splitAssetType(asset?.type);
@@ -210,6 +217,7 @@ export const AssetForm = ({ asset, onSave, onCancel }: AssetFormProps) => {
           />
         )}
       />
+      {extra?.(type)}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mt: 1 }}>
         <Button variant='text' color='primary' type='button' onClick={onCancel}>
           {t('common.cancel')}
