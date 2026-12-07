@@ -2,7 +2,8 @@ import { ExpenseType } from '@/types/common';
 
 export interface FormattedAmount {
   displayText: string;
-  color: 'green' | 'red' | 'grey';
+  /** Theme palette key, so it follows light and dark mode. */
+  color: 'success.main' | 'error.main' | 'text.secondary';
   sign: '+' | '-' | '';
 }
 
@@ -29,7 +30,11 @@ export const formatTransactionAmount = (
   const isTransfer = type === ExpenseType.TRANSFER;
   const isIncome = type === ExpenseType.INCOME;
   const sign = isTransfer ? '' : isIncome ? '+' : '-';
-  const color = isTransfer ? 'grey' : isIncome ? 'green' : 'red';
+  const color = isTransfer
+    ? 'text.secondary'
+    : isIncome
+      ? 'success.main'
+      : 'error.main';
   const displayText = currency
     ? `${sign}${amount?.toLocaleString() || 0} ${currency}`
     : `${sign}${amount?.toLocaleString() || 0}`;
