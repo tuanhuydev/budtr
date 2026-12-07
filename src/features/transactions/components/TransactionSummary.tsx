@@ -76,7 +76,10 @@ export const TransactionSummary = ({
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('transactions.totalIncome')}
           </Typography>
-          <Typography variant='body2' sx={{ fontWeight: 600, color: 'green' }}>
+          <Typography
+            variant='body2'
+            sx={{ fontWeight: 600, color: 'success.main' }}
+          >
             {formattedIncome}
           </Typography>
         </Box>
@@ -84,7 +87,10 @@ export const TransactionSummary = ({
           <Typography variant='body2' sx={{ color: 'text.secondary' }}>
             {t('transactions.totalExpense')}
           </Typography>
-          <Typography variant='body2' sx={{ fontWeight: 600, color: 'red' }}>
+          <Typography
+            variant='body2'
+            sx={{ fontWeight: 600, color: 'error.main' }}
+          >
             {formattedExpense}
           </Typography>
         </Box>
@@ -95,7 +101,10 @@ export const TransactionSummary = ({
           </Typography>
           <Typography
             variant='body2'
-            sx={{ fontWeight: 700, color: total >= 0 ? 'green' : 'red' }}
+            sx={{
+              fontWeight: 700,
+              color: total >= 0 ? 'success.main' : 'error.main',
+            }}
           >
             {total >= 0 ? '+' : '-'}
             {Math.abs(total).toLocaleString()}

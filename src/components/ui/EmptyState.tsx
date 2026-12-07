@@ -31,13 +31,13 @@ const RootSx: SxProps = {
   textAlign: 'center',
 };
 
-// Border color keeps the placeholder quiet next to real content.
+// Quiet next to real content, but still legible in both modes.
 const IconSx: SxProps = {
   fontSize: 32,
-  color: 'divider',
+  color: 'text.disabled',
 };
 
 const TextSx: SxProps = {
   fontWeight: 600,
-  color: 'divider',
+  color: 'text.secondary',
 };
