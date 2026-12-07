@@ -103,7 +103,7 @@ const BudgetVsActualInner = () => {
                     transition: 'width 0.35s ease',
                     ...(overBudget && {
                       backgroundImage:
-                        'repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(0,0,0,0.12) 4px,rgba(0,0,0,0.12) 8px)',
+                        'repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(127,127,127,0.3) 4px,rgba(127,127,127,0.3) 8px)',
                     }),
                   }}
                 />

@@ -99,7 +99,10 @@ const SpendingTrendsInner = () => {
                 sx={{
                   ...DotSx,
                   bgcolor: colorOf(cat),
-                  boxShadow: picked ? '0 0 0 2px #fff' : 'none',
+                  boxShadow: theme =>
+                    picked
+                      ? `0 0 0 2px ${theme.palette.background.paper}`
+                      : 'none',
                 }}
               />
             }

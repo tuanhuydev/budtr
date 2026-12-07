@@ -13,7 +13,8 @@ interface MoneyTextProps extends Omit<TypographyProps, 'color'> {
 const colorFor = (type: ExpenseType) => {
   if (type === ExpenseType.INCOME) return 'success.main';
   if (type === ExpenseType.TRANSFER) return 'text.secondary';
-  return 'error.dark';
+  // error.dark is too dim on dark paper; main passes AA in both modes.
+  return 'error.main';
 };
 
 export const MoneyText = ({

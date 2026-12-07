@@ -59,9 +59,10 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
       success: { main: isLight ? '#0E6638' : '#4FBF85' },
       error: isLight
         ? { main: '#C42C32', dark: '#A02127' }
-        : { main: '#F0656B', dark: '#C42C32' },
+        : { main: '#F5858A', dark: '#C42C32' },
       info: { main: isLight ? '#1E459C' : '#7FA2EE' },
-      warning: { main: '#D97706' },
+      // Dark text: white on amber is only 3.2:1.
+      warning: { main: '#D97706', contrastText: neutral[900] },
       divider,
       background: isLight
         ? { default: neutral[50], paper: neutral[0] }
@@ -141,6 +142,14 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
             '&.MuiChip-outlined': {
               borderColor: theme.palette.divider,
               color: theme.palette.text.secondary,
+            },
+            // Amber text on white is 3.2:1; use a darker amber in light mode.
+            '&.MuiChip-outlinedWarning': {
+              borderColor: theme.palette.warning.main,
+              color:
+                theme.palette.mode === 'light'
+                  ? '#B45309'
+                  : theme.palette.warning.main,
             },
             '&.MuiChip-filledPrimary': {
               backgroundColor: theme.palette.primary.main,
