@@ -17,6 +17,13 @@ export const neutral = {
   900: '#1A2733', // text
 };
 
+// Wash (idle fills, chip backgrounds) and muted text for either mode; use as
+// sx values, e.g. `bgcolor: washBg`.
+export const washBg = (theme: Theme) =>
+  theme.palette.mode === 'light' ? neutral[100] : '#1F313D';
+export const mutedText = (theme: Theme) =>
+  theme.palette.mode === 'light' ? neutral[600] : theme.palette.text.secondary;
+
 export const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const;
 
 // Touch layouts (tablet and phone) get a larger type scale and tap targets.
@@ -47,9 +54,13 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
         main: neutral[600],
         contrastText: '#FFFFFF',
       },
-      success: { main: '#0E6638' },
-      error: { main: '#C42C32', dark: '#A02127' },
-      info: { main: '#1E459C' },
+      // Dark variants are lighter so text and chart series keep contrast on
+      // the dark paper (mirrors the shell's dark --ds-* tokens).
+      success: { main: isLight ? '#0E6638' : '#4FBF85' },
+      error: isLight
+        ? { main: '#C42C32', dark: '#A02127' }
+        : { main: '#F0656B', dark: '#C42C32' },
+      info: { main: isLight ? '#1E459C' : '#7FA2EE' },
       warning: { main: '#D97706' },
       divider,
       background: isLight

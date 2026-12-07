@@ -1,9 +1,9 @@
-import { Box, LinearProgress, SxProps, Typography } from '@mui/material';
+import { Box, LinearProgress, SxProps, Theme, Typography } from '@mui/material';
 import { useMemo } from 'react';
 
 import { WidgetCard } from '@/components/ui/WidgetCard';
 import { CATEGORY_COLORS } from '@/configs/constants';
-import { neutral, tabularNums } from '@/configs/theme';
+import { tabularNums, washBg } from '@/configs/theme';
 import { useCategoryBreakdown } from '@/hooks/api/useCharts';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
@@ -100,8 +100,8 @@ const AmountSx: SxProps = {
   ...tabularNums,
 };
 
-const BarSx: SxProps = {
+const BarSx: SxProps<Theme> = {
   height: 8,
   borderRadius: 4,
-  bgcolor: neutral[100],
+  bgcolor: washBg,
 };

@@ -1,4 +1,5 @@
 import { Box, Chip, LinearProgress, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { PieChart } from '@mui/x-charts/PieChart';
 
 import { ChartLegend } from '@/components/ui/ChartLegend';
@@ -95,10 +96,11 @@ export const SpendingSplitCard = ({
 }: {
   profile: FinancialProfile;
 }) => {
+  const { palette } = useTheme();
   const { t } = useBudtrTranslation();
   const data = (
     [
-      ['essential', '#1E459C'],
+      ['essential', palette.info.main],
       ['discretionary', '#D9A441'],
     ] as const
   ).map(([kind, color]) => ({

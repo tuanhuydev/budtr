@@ -1,3 +1,4 @@
+import { useTheme } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
 
 import { ChartLegend } from '@/components/ui/ChartLegend';
@@ -22,12 +23,13 @@ import { EditButton, Hint, Line } from './shared';
 
 export const CashFlowCard = ({ analysis }: { analysis?: ProfileAnalysis }) => {
   const { t } = useBudtrTranslation();
+  const { palette } = useTheme();
   const monthly = analysis?.monthly ?? [];
   const series = (
     [
-      ['income', '#0E6638'],
-      ['consumption', '#C42C32'],
-      ['invested', '#1E459C'],
+      ['income', palette.success.main],
+      ['consumption', palette.error.main],
+      ['invested', palette.info.main],
     ] as const
   ).map(([key, color]) => ({
     id: key,

@@ -3,6 +3,7 @@
  */
 export interface ShellServiceRegistry {
   get<T = unknown>(name: string): T | null;
+  has?(name: string): boolean;
 }
 
 /**
@@ -72,4 +73,23 @@ export interface ShellStorageService {
       version?: number;
     }
   ): AppStorage<T>;
+}
+
+/**
+ * Shell colour mode service (`colorMode`, see mfex-shell
+ * src/services/colorModeService.ts). The shell owns light/dark; Budtr follows.
+ */
+export type ColorMode = 'light' | 'dark';
+export type ColorModePreference = 'system' | ColorMode;
+
+export interface ColorModeService {
+  getMode(): ColorMode;
+  getPreference(): ColorModePreference;
+  setPreference(preference: ColorModePreference): void;
+  subscribe(
+    listener: (state: {
+      mode: ColorMode;
+      preference: ColorModePreference;
+    }) => void
+  ): () => void;
 }

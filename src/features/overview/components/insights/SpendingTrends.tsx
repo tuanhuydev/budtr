@@ -10,7 +10,7 @@ import {
   moneyYAxisFromZero,
 } from '@/configs/chartTheme';
 import { CATEGORY_COLORS } from '@/configs/constants';
-import { neutral } from '@/configs/theme';
+import { mutedText, washBg } from '@/configs/theme';
 import { useSpendingTrends } from '@/hooks/api/useCharts';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
@@ -78,7 +78,7 @@ const SpendingTrendsInner = () => {
         sx={
           allActive
             ? undefined
-            : { bgcolor: neutral[100], color: neutral[600], border: 0 }
+            : { bgcolor: washBg, color: mutedText, border: 0 }
         }
       />
       {categories.map(cat => {

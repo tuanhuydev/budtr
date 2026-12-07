@@ -1,4 +1,5 @@
 import { Chip } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { useMemo } from 'react';
 
@@ -11,13 +12,14 @@ import {
   fullAmount,
   moneyYAxis,
 } from '@/configs/chartTheme';
-import { neutral } from '@/configs/theme';
+import { washBg } from '@/configs/theme';
 import { useSavingsProgress } from '@/hooks/api/useCharts';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 const SavingsProgressInner = () => {
   const { t } = useBudtrTranslation();
   const { data, isLoading } = useSavingsProgress();
+  const { palette } = useTheme();
 
   const { series, xLabels } = useMemo(() => {
     if (!data?.data.length) return { series: [], xLabels: [] as string[] };
@@ -28,23 +30,23 @@ const SavingsProgressInner = () => {
           id: 'income',
           label: t('transactions.INCOME'),
           data: data.data.map(d => d.income),
-          color: '#0E6638',
+          color: palette.success.main,
         },
         {
           id: 'expense',
           label: t('transactions.EXPENSE'),
           data: data.data.map(d => d.expenses),
-          color: '#C42C32',
+          color: palette.error.main,
         },
         {
           id: 'savings',
           label: t('insights.savings'),
           data: data.data.map(d => d.savings),
-          color: '#1E459C',
+          color: palette.info.main,
         },
       ].map(s => ({ ...s, valueFormatter: fullAmount })),
     };
-  }, [data, t]);
+  }, [data, t, palette]);
 
   const rate = data?.projectedSavingsRate;
 
@@ -58,7 +60,7 @@ const SavingsProgressInner = () => {
           <Chip
             size='small'
             label={`${t('insights.projected')} ${rate.toFixed(1)}%`}
-            sx={{ bgcolor: neutral[100], color: 'text.primary' }}
+            sx={{ bgcolor: washBg, color: 'text.primary' }}
           />
         ) : undefined
       }
