@@ -12,8 +12,8 @@ import {
   fullAmount,
   moneyYAxisFromZero,
 } from '@/configs/chartTheme';
-import { CATEGORY_COLORS } from '@/configs/constants';
 import { useStats } from '@/hooks/api/useStats';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 type Mode = 'day' | 'week';
@@ -23,6 +23,7 @@ export const WeeklyComparison = () => {
   const { data: stats, isLoading } = useStats();
   const [mode, setMode] = useState<Mode>('day');
   const { palette } = useTheme();
+  const categoryColor = useCategoryColor();
 
   const currentWeek = stats?.currentWeek;
   const weeklyComparison = stats?.weeklyComparison;
@@ -55,7 +56,7 @@ export const WeeklyComparison = () => {
         label: t(`categories.${cat}`),
         data: weeks.map(w => (w[cat] as number) || 0),
         stack: 'total',
-        color: CATEGORY_COLORS[cat] || CATEGORY_COLORS.OTHER,
+        color: categoryColor(cat),
         valueFormatter: fullAmount,
       })),
     };

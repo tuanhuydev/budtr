@@ -2,12 +2,13 @@ import { Box, LinearProgress, SxProps, Theme, Typography } from '@mui/material';
 import { useMemo } from 'react';
 
 import { WidgetCard } from '@/components/ui/WidgetCard';
-import { CATEGORY_COLORS } from '@/configs/constants';
 import { tabularNums, washBg } from '@/configs/theme';
 import { useCategoryBreakdown } from '@/hooks/api/useCharts';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 const CategoryBreakdownInner = () => {
+  const categoryColor = useCategoryColor();
   const { t } = useBudtrTranslation();
   const { data, isLoading } = useCategoryBreakdown();
 
@@ -25,7 +26,7 @@ const CategoryBreakdownInner = () => {
     >
       <Box sx={ListSx}>
         {items.map(item => {
-          const color = CATEGORY_COLORS[item.category] ?? CATEGORY_COLORS.OTHER;
+          const color = categoryColor(item.category);
           return (
             <Box key={item.category}>
               <Box sx={RowSx}>

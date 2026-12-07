@@ -10,13 +10,14 @@ import {
   fullAmount,
   moneyYAxisFromZero,
 } from '@/configs/chartTheme';
-import { CATEGORY_COLORS } from '@/configs/constants';
 import { useMonthlyComparison } from '@/hooks/api/useCharts';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 const MAX_CATEGORIES = 5;
 
 const MonthlyComparisonInner = () => {
+  const categoryColor = useCategoryColor();
   const { t } = useBudtrTranslation();
   const { data, isLoading } = useMonthlyComparison();
 
@@ -43,7 +44,7 @@ const MonthlyComparisonInner = () => {
       id: cat,
       label: t(`categories.${cat}`),
       data: data.months.map(m => valueOf(m, cat)),
-      color: CATEGORY_COLORS[cat] ?? CATEGORY_COLORS.OTHER,
+      color: categoryColor(cat),
       valueFormatter: fullAmount,
     }));
     if (rest.length) {
@@ -53,7 +54,7 @@ const MonthlyComparisonInner = () => {
         data: data.months.map(m =>
           rest.reduce((sum, cat) => sum + valueOf(m, cat), 0)
         ),
-        color: CATEGORY_COLORS.OTHER,
+        color: categoryColor('OTHER'),
         valueFormatter: fullAmount,
       });
     }
