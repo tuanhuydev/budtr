@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { Asset, AssetType } from '@/types/asset';
 import type { FinancialProfile } from '@/types/financialProfile';
 
-import { summarizeAssets, toggleFundId, withFundIds } from './netWorth';
+import {
+  formatShare,
+  summarizeAssets,
+  toggleFundId,
+  withFundIds,
+} from './netWorth';
 
 const asset = (id: string, type: AssetType, currentBalance: number): Asset => ({
   id,
@@ -26,11 +31,29 @@ describe('summarizeAssets', () => {
     ]);
   });
 
+  it('counts a negative type as a 0 share of what is owned', () => {
+    const { total, shares } = summarizeAssets([
+      asset('a', AssetType.CASH, 1000),
+      asset('b', AssetType.BANK, -200),
+    ]);
+    expect(total).toBe(800);
+    expect(shares.map(s => s.share)).toEqual([1, 0]);
+  });
+
   it('gives zero shares when there is nothing', () => {
     expect(summarizeAssets([])).toEqual({ total: 0, shares: [] });
     expect(
       summarizeAssets([asset('a', AssetType.BANK, 0)]).shares[0].share
     ).toBe(0);
+  });
+});
+
+describe('formatShare', () => {
+  it('never shows a negative or a misleading 0.0%', () => {
+    expect(formatShare(0)).toBe('0%');
+    expect(formatShare(-0.00001)).toBe('0%');
+    expect(formatShare(0.0003)).toBe('<0.1%');
+    expect(formatShare(0.1234)).toBe('12.3%');
   });
 });
 

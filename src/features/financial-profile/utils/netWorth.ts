@@ -30,14 +30,23 @@ export const summarizeAssets = (assets: Asset[]) => {
       (byType.get(asset.type) ?? 0) + asset.currentBalance
     );
   }
+  // Shares are of what is owned: a type in the red counts as 0, not negative.
+  const owned = [...byType.values()].reduce((s, b) => s + Math.max(b, 0), 0);
   const shares: TypeShare[] = [...byType]
     .map(([type, balance]) => ({
       type,
       balance,
-      share: total > 0 ? balance / total : 0,
+      share: owned > 0 ? Math.max(balance, 0) / owned : 0,
     }))
     .sort((a, b) => b.balance - a.balance);
   return { total, shares };
+};
+
+/** "12.3%"; a sliver above zero reads "<0.1%" rather than "0.0%". */
+export const formatShare = (share: number) => {
+  if (share <= 0) return '0%';
+  if (share < 0.001) return '<0.1%';
+  return `${(share * 100).toFixed(1)}%`;
 };
 
 /**

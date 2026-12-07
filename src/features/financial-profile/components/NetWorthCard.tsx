@@ -38,6 +38,7 @@ import type { ToastService } from '@/types/shell';
 import { fill, formatMoney } from '../utils/format';
 import {
   EMERGENCY_FUND_TYPES,
+  formatShare,
   PRESELECTED_FUND_TYPES,
   summarizeAssets,
   toggleFundId,
@@ -216,8 +217,7 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
               role='img'
               aria-label={shares
                 .map(
-                  s =>
-                    `${t(`assets.type.${s.type}`)} ${(s.share * 100).toFixed(1)}%`
+                  s => `${t(`assets.type.${s.type}`)} ${formatShare(s.share)}`
                 )
                 .join(', ')}
             >
@@ -231,7 +231,7 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
             <ChartLegend
               items={shares.map(s => ({
                 id: s.type,
-                label: `${t(`assets.type.${s.type}`)} ${(s.share * 100).toFixed(1)}%`,
+                label: `${t(`assets.type.${s.type}`)} ${formatShare(s.share)}`,
                 color: TYPE_COLOR[s.type],
               }))}
             />
