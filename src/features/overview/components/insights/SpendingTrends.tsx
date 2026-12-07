@@ -9,14 +9,13 @@ import {
   fullAmount,
   moneyYAxisFromZero,
 } from '@/configs/chartTheme';
-import { CATEGORY_COLORS } from '@/configs/constants';
 import { mutedText, washBg } from '@/configs/theme';
 import { useSpendingTrends } from '@/hooks/api/useCharts';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
-const colorOf = (cat: string) => CATEGORY_COLORS[cat] ?? CATEGORY_COLORS.OTHER;
-
 const SpendingTrendsInner = () => {
+  const categoryColor = useCategoryColor();
   const { t } = useBudtrTranslation();
   const { data, isLoading } = useSpendingTrends();
   // Empty selection means "All".
@@ -98,7 +97,7 @@ const SpendingTrendsInner = () => {
               <Box
                 sx={{
                   ...DotSx,
-                  bgcolor: colorOf(cat),
+                  bgcolor: categoryColor(cat),
                   boxShadow: theme =>
                     picked
                       ? `0 0 0 2px ${theme.palette.background.paper}`
@@ -127,7 +126,7 @@ const SpendingTrendsInner = () => {
           id: cat,
           label: t(`categories.${cat}`),
           data: valuesByCat[cat],
-          color: colorOf(cat),
+          color: categoryColor(cat),
           showMark: false,
           curve: 'linear',
           valueFormatter: fullAmount,

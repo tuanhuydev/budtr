@@ -1,6 +1,6 @@
 import { Box, Chip, SxProps } from '@mui/material';
 
-import { CATEGORY_COLORS } from '@/configs/constants';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 interface CategoryChipProps {
@@ -10,7 +10,8 @@ interface CategoryChipProps {
 export const CategoryChip = ({ category }: CategoryChipProps) => {
   const { t } = useBudtrTranslation();
   const key = category || 'OTHER';
-  const color = CATEGORY_COLORS[key] ?? CATEGORY_COLORS.OTHER;
+  const categoryColor = useCategoryColor();
+  const color = categoryColor(key);
   return (
     <Chip
       size='small'

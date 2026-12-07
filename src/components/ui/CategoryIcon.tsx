@@ -17,7 +17,7 @@ import SupportIcon from '@mui/icons-material/VolunteerActivismOutlined';
 import { SvgIconProps } from '@mui/material';
 import { ComponentType } from 'react';
 
-import { CATEGORY_COLORS } from '@/configs/constants';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { ExpenseCategory } from '@/types/common';
 
 const CATEGORY_ICONS: Record<ExpenseCategory, ComponentType<SvgIconProps>> = {
@@ -48,7 +48,8 @@ export const CategoryIcon = ({ category }: CategoryIconProps) => {
   const Icon = CATEGORY_ICONS[category as ExpenseCategory] ?? OtherIcon;
   // NONE and OTHER have chart colors too pale to read as a glyph.
   const isNeutral = category === 'NONE' || category === 'OTHER';
-  const color = isNeutral ? undefined : CATEGORY_COLORS[category];
+  const categoryColor = useCategoryColor();
+  const color = isNeutral ? undefined : categoryColor(category);
 
   return (
     <Icon
