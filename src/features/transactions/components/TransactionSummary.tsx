@@ -2,11 +2,10 @@ import { Box, SxProps, Typography } from '@mui/material';
 import { useMemo } from 'react';
 
 import { EmptyState } from '@/components/ui/EmptyState';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { ExpenseType, Transaction } from '@/types/transaction';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
-
-import { CATEGORY_COLORS } from '../../../configs/constants';
 
 interface TransactionSummaryProps {
   transactions: Transaction[];
@@ -15,6 +14,7 @@ interface TransactionSummaryProps {
 export const TransactionSummary = ({
   transactions,
 }: TransactionSummaryProps) => {
+  const categoryColor = useCategoryColor();
   const { t } = useBudtrTranslation();
 
   const { income, expense, total } = useMemo(() => {
@@ -125,8 +125,7 @@ export const TransactionSummary = ({
                   <Box
                     sx={{
                       ...ColorDotSx,
-                      backgroundColor:
-                        CATEGORY_COLORS[category] || CATEGORY_COLORS.OTHER,
+                      backgroundColor: categoryColor(category),
                     }}
                   />
                   <Typography variant='body2'>

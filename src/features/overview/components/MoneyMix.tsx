@@ -7,6 +7,7 @@ import { ChartLegend } from '@/components/ui/ChartLegend';
 import { WidgetCard } from '@/components/ui/WidgetCard';
 import { tabularNums } from '@/configs/theme';
 import { useTransactions } from '@/hooks/api/useTransactions';
+import { useCategoryColor } from '@/hooks/useCategoryColor';
 import { ExpenseType } from '@/types/transaction';
 import { Period, getPeriodRange } from '@/utils/period';
 import {
@@ -14,7 +15,6 @@ import {
   formatTransactionAmount,
 } from '@/utils/transactionFormatter';
 
-import { CATEGORY_COLORS } from '../../../configs/constants';
 import { useBudtrTranslation } from '../../../hooks/useI18n';
 
 export type TimePeriod = Period;
@@ -35,6 +35,7 @@ const PERIOD_OPTIONS: Array<{ value: TimePeriod; labelKey: string }> = [
 ];
 
 export const MoneyMix = ({ today }: MoneyMixProps) => {
+  const categoryColor = useCategoryColor();
   const { t } = useBudtrTranslation();
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('today');
   const [customDateRange, setCustomDateRange] = useState<DateRange>({
@@ -65,7 +66,7 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
       id: category,
       label: category ? t(`categories.${category}`) : t('categories.OTHER'),
       value,
-      color: CATEGORY_COLORS[category] || CATEGORY_COLORS.OTHER,
+      color: categoryColor(category),
     }));
   }, [transactionsData, t]);
 

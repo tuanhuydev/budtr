@@ -122,6 +122,10 @@ const createBudtrTheme = (mode: 'light' | 'dark'): Theme => {
       MuiPaper: {
         defaultProps: { elevation: 0 },
         styleOverrides: {
+          // Dark mode: MUI lightens raised Paper (dialogs, menus) with a white
+          // overlay, so a dialog no longer matches its own sticky footer or
+          // the shell's dialogs. Keep every Paper the same flat surface.
+          root: { backgroundImage: 'none' },
           outlined: ({ theme }) => ({
             border: `1px solid ${theme.palette.divider}`,
             // Matches the shell's card radius.
