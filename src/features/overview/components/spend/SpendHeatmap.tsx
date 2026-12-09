@@ -100,33 +100,21 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
     summary = `${last12} · ${t('overview.noExpensesYet')}`;
   }
 
-  let summaryValue = '—';
-  if (data && total > 0) {
-    summaryValue = `${formatVnd(total)} ${t('overview.spent').toLowerCase()}`;
-  } else if (isEmpty) {
-    summaryValue = t('overview.noExpensesYet');
-  }
-
-  const summaryLines = isLoading ? (
-    <Skeleton variant='rounded' width={120} height={36} />
-  ) : (
-    <Box sx={SummarySx}>
-      <Typography variant='caption' color='text.secondary'>
-        {last12}
-      </Typography>
-      <Typography variant='body1' sx={SummaryValueSx}>
-        {summaryValue}
-      </Typography>
-    </Box>
-  );
-
-  const busiestLine =
-    !isLoading && !isError && busiest
-      ? fill(t('overview.busiestDay'), {
-          date: fmtDate(busiest.date),
-          amount: formatVnd(busiest.amount),
-        })
-      : undefined;
+  const summaryLines =
+    isLoading || isError || !busiest ? (
+      isLoading ? (
+        <Skeleton variant='rounded' width={120} height={36} />
+      ) : null
+    ) : (
+      <Box sx={SummarySx}>
+        <Typography variant='caption' color='text.secondary'>
+          {t('overview.busiestDayLabel')}
+        </Typography>
+        <Typography variant='body1' sx={SummaryValueSx}>
+          {`${fmtDate(busiest.date)} · ${formatVnd(busiest.amount)}`}
+        </Typography>
+      </Box>
+    );
 
   const weekdayLetters = WEEKDAYS.map(d => Array.from(t(`daysShort.${d}`))[0]);
 
@@ -285,7 +273,7 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
   return (
     <WidgetCard
       title={t('overview.spendingHeatmap')}
-      subtitle={busiestLine}
+      subtitle={isLoading ? undefined : summary}
       action={summaryLines}
     >
       {body}

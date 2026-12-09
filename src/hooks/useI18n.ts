@@ -80,7 +80,7 @@ const budtrTranslations = {
       nextMonth: 'Next month',
       spendingHeatmap: 'Spending Heatmap',
       heatLast12: 'Last 12 months',
-      busiestDay: 'Busiest day: {date} · {amount}',
+      busiestDayLabel: 'Busiest day',
       noExpensesYet: 'no expenses yet',
       heatNote: 'Expenses only · shades split spend days into 5 equal groups',
       noSpend: 'No spend',
@@ -477,7 +477,7 @@ const budtrTranslations = {
       nextMonth: 'Tháng sau',
       spendingHeatmap: 'Bản đồ nhiệt chi tiêu',
       heatLast12: '12 tháng qua',
-      busiestDay: 'Ngày chi nhiều nhất: {date} · {amount}',
+      busiestDayLabel: 'Ngày chi nhiều nhất',
       noExpensesYet: 'chưa có chi tiêu',
       heatNote:
         'Chỉ tính chi tiêu · màu chia các ngày có chi tiêu thành 5 nhóm bằng nhau',
