@@ -1,4 +1,10 @@
-import { Box, SxProps, CircularProgress } from '@mui/material';
+import {
+  Box,
+  SxProps,
+  CircularProgress,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import { startOfDay, endOfDay, addDays } from 'date-fns';
 import { useState, useEffect } from 'react';
 
@@ -13,11 +19,14 @@ import { MonthlyComparison } from './components/insights/MonthlyComparison';
 import { SavingsProgress } from './components/insights/SavingsProgress';
 import { SpendingTrends } from './components/insights/SpendingTrends';
 import { MoneyMix } from './components/MoneyMix';
-import { Row } from './components/Row';
+import { Row, Row3 } from './components/Row';
+import { SpendCalendar } from './components/spend/SpendCalendar';
+import { SpendHeatmap } from './components/spend/SpendHeatmap';
 import { TopTransactions } from './components/TopTransactions';
 import { WeeklyComparison } from './components/WeeklyComparison';
 
 export const OverviewLanding = () => {
+  const isXl = useMediaQuery(useTheme().breakpoints.up('xl'));
   const [today, setToday] = useState(() => new Date());
 
   useEffect(() => {
@@ -62,9 +71,30 @@ export const OverviewLanding = () => {
           }
           right={<MoneyMix today={today} />}
         />
-        <Row left={<SpendingTrends />} right={<CategoryBreakdown />} />
-        <Row left={<SavingsProgress />} right={<TopTransactions />} />
-        <Row left={<MonthlyComparison />} right={<WeeklyComparison />} />
+        <Row
+          left={<SpendHeatmap today={today} />}
+          right={<SpendCalendar today={today} />}
+        />
+        {isXl ? (
+          <>
+            <Row3
+              a={<CategoryBreakdown />}
+              b={<TopTransactions />}
+              c={<SpendingTrends />}
+            />
+            <Row3
+              a={<SavingsProgress />}
+              b={<WeeklyComparison />}
+              c={<MonthlyComparison />}
+            />
+          </>
+        ) : (
+          <>
+            <Row left={<SpendingTrends />} right={<CategoryBreakdown />} />
+            <Row left={<SavingsProgress />} right={<TopTransactions />} />
+            <Row left={<MonthlyComparison />} right={<WeeklyComparison />} />
+          </>
+        )}
       </Box>
     </WidgetSurfaceContext.Provider>
   );
