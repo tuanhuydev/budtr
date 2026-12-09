@@ -55,7 +55,11 @@ export const WidgetCard = ({
             {title}
           </Typography>
           {subtitle ? (
-            <Typography variant='caption' color='text.secondary'>
+            <Typography
+              variant='caption'
+              component='div'
+              color='text.secondary'
+            >
               {subtitle}
             </Typography>
           ) : null}
@@ -97,6 +101,7 @@ const FlatSx: SxProps = {
   p: { xs: 2, sm: 3 },
   minWidth: 0,
   width: '100%',
+  height: '100%',
   boxSizing: 'border-box',
 };
 
@@ -104,5 +109,6 @@ const OutlinedSx: SxProps = {
   p: { xs: 2, sm: 3 },
   minWidth: 0,
   width: '100%',
+  height: '100%',
   boxSizing: 'border-box',
 };

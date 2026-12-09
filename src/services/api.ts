@@ -9,6 +9,7 @@ import type {
   SpendingTrendsChart,
 } from '../types/charts';
 import { ExpenseBehavior } from '../types/common';
+import type { DailySpendResponse } from '../types/dailySpend';
 import type {
   FinancialProfile,
   FinancialProfileData,
@@ -360,6 +361,26 @@ export const statsApi = {
 
     if (!response.ok) {
       throw new Error('Failed to fetch stats');
+    }
+
+    return response.json();
+  },
+
+  fetchDailySpend: async (
+    apiClient: ApiClient,
+    { from, to }: { from: string; to: string }
+  ): Promise<DailySpendResponse> => {
+    const url = `${AUTH_URL}/stats/daily-spend?from=${from}&to=${to}&tz=${encodeURIComponent(getTzOffset())}`;
+
+    const response = await apiClient.request(url, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch daily spend');
     }
 
     return response.json();
