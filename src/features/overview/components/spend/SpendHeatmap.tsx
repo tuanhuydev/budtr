@@ -100,24 +100,22 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
     summary = `${last12} · ${t('overview.noExpensesYet')}`;
   }
 
-  const subtitle = (
-    <>
-      <Box component='span' sx={{ display: 'block' }}>
-        {isLoading ? (
-          <Skeleton variant='rounded' width={300} height={12} />
-        ) : (
-          summary
-        )}
-      </Box>
-      {!isLoading && !isError && busiest ? (
-        <Box component='span' sx={{ display: 'block' }}>
+  const summaryLines = isLoading ? (
+    <Skeleton variant='rounded' width={220} height={32} />
+  ) : (
+    <Box sx={SummarySx}>
+      <Typography variant='caption' color='text.secondary'>
+        {summary}
+      </Typography>
+      {!isError && busiest ? (
+        <Typography variant='caption' color='text.secondary'>
           {fill(t('overview.busiestDay'), {
             date: fmtDate(busiest.date),
             amount: formatVnd(busiest.amount),
           })}
-        </Box>
+        </Typography>
       ) : null}
-    </>
+    </Box>
   );
 
   const weekdayLetters = WEEKDAYS.map(d => Array.from(t(`daysShort.${d}`))[0]);
@@ -275,7 +273,7 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
   }
 
   return (
-    <WidgetCard title={t('overview.spendingHeatmap')} subtitle={subtitle}>
+    <WidgetCard title={t('overview.spendingHeatmap')} action={summaryLines}>
       {body}
     </WidgetCard>
   );
@@ -348,6 +346,13 @@ const SkeletonGridSx: SxProps = {
   height:
     'calc(var(--rows) * (16px + 6px + 16px + 4px + 6 * var(--cell) + 5 * var(--gap)) + (var(--rows) - 1) * 16px)',
   ...SizesSx,
+};
+
+const SummarySx: SxProps = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-end',
+  textAlign: 'right',
 };
 
 const MonthLabelSx: SxProps = {
