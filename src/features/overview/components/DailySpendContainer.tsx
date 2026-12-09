@@ -239,6 +239,7 @@ export const DailySpendContainer = ({
               t('transactions.description'),
               <TextField
                 fullWidth
+                placeholder={t('transactions.descriptionPlaceholder')}
                 value={formData.description ?? ''}
                 onChange={event =>
                   setFormData(prev => ({
@@ -251,65 +252,69 @@ export const DailySpendContainer = ({
                 }}
               />
             )}
-            <Box sx={AmountFieldContainerSx}>
-              <Box sx={AmountRowSx}>
-                <AmountInput
-                  value={formData.amount}
-                  onChange={handleAmountChange}
-                  sx={{ flex: 1 }}
-                />
-                <Button
-                  onClick={handleSave}
-                  disabled={
-                    createTransactionMutation.isPending || formData.amount <= 0
-                  }
-                >
-                  {t('common.save')}
-                </Button>
+            {labelled(
+              t('transactions.amount'),
+              <Box sx={AmountFieldContainerSx}>
+                <Box sx={AmountRowSx}>
+                  <AmountInput
+                    value={formData.amount}
+                    onChange={handleAmountChange}
+                    sx={{ flex: 1 }}
+                  />
+                  <Button
+                    onClick={handleSave}
+                    disabled={
+                      createTransactionMutation.isPending ||
+                      formData.amount <= 0
+                    }
+                  >
+                    {t('common.save')}
+                  </Button>
+                </Box>
+                {showSuggestions && (
+                  <Paper sx={SuggestionsDropdownSx} elevation={3}>
+                    <List dense disablePadding>
+                      {comboSuggestions.map(suggestion => {
+                        return (
+                          <ListItemButton
+                            key={`${suggestion.category}-${suggestion.behavior}`}
+                            onClick={() =>
+                              handleSuggestionSelect(
+                                suggestion.category,
+                                suggestion.behavior,
+                                suggestion.description
+                              )
+                            }
+                            sx={SuggestionItemSx}
+                          >
+                            <CategoryIcon category={suggestion.category} />
+                            <ListItemText
+                              sx={SuggestionTextSx}
+                              primary={`${t(`categories.${suggestion.category}`)} · ${t(`transactions.${suggestion.behavior}`)}`}
+                              secondary={suggestion.description || undefined}
+                              slotProps={{
+                                primary: { variant: 'body2', fontWeight: 600 },
+                                secondary: {
+                                  variant: 'caption',
+                                  sx: TruncatedTextSx,
+                                },
+                              }}
+                            />
+                            <MoneyText
+                              variant='body2'
+                              amount={debouncedAmount}
+                              type={formData.type}
+                              currency={formData.currency}
+                              sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
+                            />
+                          </ListItemButton>
+                        );
+                      })}
+                    </List>
+                  </Paper>
+                )}
               </Box>
-              {showSuggestions && (
-                <Paper sx={SuggestionsDropdownSx} elevation={3}>
-                  <List dense disablePadding>
-                    {comboSuggestions.map(suggestion => {
-                      return (
-                        <ListItemButton
-                          key={`${suggestion.category}-${suggestion.behavior}`}
-                          onClick={() =>
-                            handleSuggestionSelect(
-                              suggestion.category,
-                              suggestion.behavior,
-                              suggestion.description
-                            )
-                          }
-                          sx={SuggestionItemSx}
-                        >
-                          <CategoryIcon category={suggestion.category} />
-                          <ListItemText
-                            sx={SuggestionTextSx}
-                            primary={`${t(`categories.${suggestion.category}`)} · ${t(`transactions.${suggestion.behavior}`)}`}
-                            secondary={suggestion.description || undefined}
-                            slotProps={{
-                              primary: { variant: 'body2', fontWeight: 600 },
-                              secondary: {
-                                variant: 'caption',
-                                sx: TruncatedTextSx,
-                              },
-                            }}
-                          />
-                          <MoneyText
-                            variant='body2'
-                            amount={debouncedAmount}
-                            type={formData.type}
-                            currency={formData.currency}
-                            sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
-                          />
-                        </ListItemButton>
-                      );
-                    })}
-                  </List>
-                </Paper>
-              )}
-            </Box>
+            )}
           </Box>
           <Box sx={ListColumnSx}>
             <Typography component='h3' variant='h3'>
