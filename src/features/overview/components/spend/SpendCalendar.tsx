@@ -240,7 +240,7 @@ const MonthNavSx: SxProps = {
 };
 
 const MonthLabelSx: SxProps = {
-  minWidth: 104,
+  minWidth: 96,
   textAlign: 'center',
   fontWeight: 600,
   color: 'text.primary',
@@ -248,14 +248,14 @@ const MonthLabelSx: SxProps = {
 };
 
 const NavButtonSx: SxProps<Theme> = {
-  width: 28,
-  height: 28,
-  fontSize: 18,
+  width: 24,
+  height: 24,
+  fontSize: 16,
   borderRadius: '6px',
   border: 1,
   borderColor: 'divider',
   '&.Mui-disabled': { opacity: 0.38 },
-  [TOUCH]: { width: 40, height: 40, fontSize: 22 },
+  [TOUCH]: { width: 32, height: 32, fontSize: 18 },
 };
 
 const TotalSx: SxProps = {
