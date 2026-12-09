@@ -100,23 +100,33 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
     summary = `${last12} · ${t('overview.noExpensesYet')}`;
   }
 
+  let summaryValue = '—';
+  if (data && total > 0) {
+    summaryValue = `${formatVnd(total)} ${t('overview.spent').toLowerCase()}`;
+  } else if (isEmpty) {
+    summaryValue = t('overview.noExpensesYet');
+  }
+
   const summaryLines = isLoading ? (
-    <Skeleton variant='rounded' width={220} height={32} />
+    <Skeleton variant='rounded' width={120} height={36} />
   ) : (
     <Box sx={SummarySx}>
       <Typography variant='caption' color='text.secondary'>
-        {summary}
+        {last12}
       </Typography>
-      {!isError && busiest ? (
-        <Typography variant='caption' color='text.secondary'>
-          {fill(t('overview.busiestDay'), {
-            date: fmtDate(busiest.date),
-            amount: formatVnd(busiest.amount),
-          })}
-        </Typography>
-      ) : null}
+      <Typography variant='body1' sx={SummaryValueSx}>
+        {summaryValue}
+      </Typography>
     </Box>
   );
+
+  const busiestLine =
+    !isLoading && !isError && busiest
+      ? fill(t('overview.busiestDay'), {
+          date: fmtDate(busiest.date),
+          amount: formatVnd(busiest.amount),
+        })
+      : undefined;
 
   const weekdayLetters = WEEKDAYS.map(d => Array.from(t(`daysShort.${d}`))[0]);
 
@@ -273,7 +283,11 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
   }
 
   return (
-    <WidgetCard title={t('overview.spendingHeatmap')} action={summaryLines}>
+    <WidgetCard
+      title={t('overview.spendingHeatmap')}
+      subtitle={busiestLine}
+      action={summaryLines}
+    >
       {body}
     </WidgetCard>
   );
@@ -353,6 +367,11 @@ const SummarySx: SxProps = {
   flexDirection: 'column',
   alignItems: 'flex-end',
   textAlign: 'right',
+};
+
+const SummaryValueSx: SxProps = {
+  fontWeight: 600,
+  ...tabularNums,
 };
 
 const MonthLabelSx: SxProps = {
