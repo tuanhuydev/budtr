@@ -55,7 +55,11 @@ export const WidgetCard = ({
             {title}
           </Typography>
           {subtitle ? (
-            <Typography variant='caption' color='text.secondary'>
+            <Typography
+              variant='caption'
+              component='div'
+              color='text.secondary'
+            >
               {subtitle}
             </Typography>
           ) : null}

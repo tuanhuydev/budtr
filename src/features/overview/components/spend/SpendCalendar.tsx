@@ -81,49 +81,48 @@ export const SpendCalendar = ({ today }: SpendCalendarProps) => {
   return (
     <WidgetCard
       title={t('overview.spendCalendar')}
-      subtitle={t('overview.expensesByDay')}
+      subtitle={
+        isLoading ? (
+          <Skeleton variant='rounded' width={160} height={24} />
+        ) : (
+          <Box sx={MonthNavSx}>
+            <IconButton
+              aria-label={t('overview.prevMonth')}
+              onClick={() => shift(-1)}
+              sx={NavButtonSx}
+            >
+              <ChevronLeftIcon fontSize='inherit' />
+            </IconButton>
+            <Typography component='h3' variant='body2' sx={MonthLabelSx}>
+              {monthLabel}
+            </Typography>
+            <IconButton
+              aria-label={t('overview.nextMonth')}
+              onClick={() => shift(1)}
+              disabled={isCurrentMonth}
+              sx={NavButtonSx}
+            >
+              <ChevronRightIcon fontSize='inherit' />
+            </IconButton>
+          </Box>
+        )
+      }
+      action={
+        isLoading ? (
+          <Skeleton variant='rounded' width={96} height={36} />
+        ) : (
+          <Box sx={TotalSx}>
+            <Typography variant='caption' color='text.secondary'>
+              {t('overview.monthTotal')}
+            </Typography>
+            <Typography variant='body1' sx={AmountSx}>
+              {isError ? '—' : formatVnd(total)}
+            </Typography>
+          </Box>
+        )
+      }
     >
       <Box sx={BodySx}>
-        <Box sx={MonthHeaderSx}>
-          {isLoading ? (
-            <>
-              <Skeleton variant='rounded' width={180} height={20} />
-              <Skeleton variant='rounded' width={96} height={20} />
-            </>
-          ) : (
-            <>
-              <Box sx={MonthNavSx}>
-                <IconButton
-                  aria-label={t('overview.prevMonth')}
-                  onClick={() => shift(-1)}
-                  sx={NavButtonSx}
-                >
-                  <ChevronLeftIcon />
-                </IconButton>
-                <Typography component='h3' variant='h3' sx={MonthLabelSx}>
-                  {monthLabel}
-                </Typography>
-                <IconButton
-                  aria-label={t('overview.nextMonth')}
-                  onClick={() => shift(1)}
-                  disabled={isCurrentMonth}
-                  sx={NavButtonSx}
-                >
-                  <ChevronRightIcon />
-                </IconButton>
-              </Box>
-              <Box sx={TotalSx}>
-                <Typography variant='caption' color='text.secondary'>
-                  {t('overview.monthTotal')}
-                </Typography>
-                <Typography variant='body1' sx={AmountSx}>
-                  {isError ? '—' : formatVnd(total)}
-                </Typography>
-              </Box>
-            </>
-          )}
-        </Box>
-
         <Box sx={WeekdaysSx}>
           {WEEKDAYS.map(d => (
             <Typography
@@ -233,33 +232,30 @@ const BodySx: SxProps = {
   gap: '16px',
 };
 
-const MonthHeaderSx: SxProps = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 1,
-};
-
 const MonthNavSx: SxProps = {
   display: 'flex',
   alignItems: 'center',
-  gap: 1,
+  gap: '4px',
+  mt: '4px',
 };
 
 const MonthLabelSx: SxProps = {
-  minWidth: 120,
+  minWidth: 104,
   textAlign: 'center',
+  fontWeight: 600,
+  color: 'text.primary',
   textTransform: 'capitalize',
 };
 
 const NavButtonSx: SxProps<Theme> = {
-  width: 40,
-  height: 40,
-  borderRadius: '8px',
+  width: 28,
+  height: 28,
+  fontSize: 18,
+  borderRadius: '6px',
   border: 1,
   borderColor: 'divider',
   '&.Mui-disabled': { opacity: 0.38 },
-  [TOUCH]: { width: 48, height: 48 },
+  [TOUCH]: { width: 40, height: 40, fontSize: 22 },
 };
 
 const TotalSx: SxProps = {
