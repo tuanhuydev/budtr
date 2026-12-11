@@ -8,7 +8,7 @@ import type { AppStorage, ShellStorageService } from '../types/shell';
  */
 export interface BudtrPrefs {
   activeTab: number;
-  /** Currency for figures the API sums without a currency, and new records. */
+  /** Currency the server-side stats are filtered by, and new-record default. */
   displayCurrency: string;
 }
 

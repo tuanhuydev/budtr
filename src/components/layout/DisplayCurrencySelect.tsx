@@ -5,8 +5,9 @@ import { useBudtrTranslation } from '@/hooks/useI18n';
 import { SUPPORTED_CURRENCIES } from '@/shared/lib/money';
 
 /**
- * Picks the currency used for figures the API sums without one, and for new
- * records. Stored per user via the shell storage service.
+ * Picks the currency the server-side stats are filtered by and labelled with,
+ * and the default for new records. Stored per user via the shell storage
+ * service.
  */
 export const DisplayCurrencySelect = () => {
   const { t } = useBudtrTranslation();
