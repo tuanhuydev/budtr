@@ -60,7 +60,7 @@ export const WeeklyComparison = () => {
         valueFormatter: fullAmount,
       })),
     };
-  }, [weeklyComparison, t]);
+  }, [weeklyComparison, t, categoryColor]);
 
   const active = mode === 'day' ? byDay : vsLast;
   // The API returns all seven days even when nothing was spent.

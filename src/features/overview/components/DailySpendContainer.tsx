@@ -12,7 +12,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
 
 import { AmountInput } from '@/components/AmountInput';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -25,6 +25,7 @@ import {
   useCreateTransaction,
   useTransactionSuggestions,
 } from '@/hooks/api/useTransactions';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { normalizeCurrency } from '@/shared/lib/money';
@@ -67,8 +68,18 @@ export const DailySpendContainer = ({
 
   const [formData, setFormData] =
     useState<CreateTransactionDTO>(DEFAULT_FORM_VALUES);
-  const [debouncedAmount, setDebouncedAmount] = useState(0);
+  const debouncedAmount = useDebouncedValue(
+    formData.amount,
+    SUGGESTION_DEBOUNCE_MS
+  );
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
+  // A new debounced amount re-enables suggestions (react.dev: Adjusting some
+  // state when a prop changes, instead of an effect).
+  const [dismissedFor, setDismissedFor] = useState(debouncedAmount);
+  if (dismissedFor !== debouncedAmount) {
+    setDismissedFor(debouncedAmount);
+    setSuggestionsDismissed(false);
+  }
 
   const currency = normalizeCurrency(
     assets.find(asset => asset.id === formData.source)?.currency,
@@ -81,23 +92,11 @@ export const DailySpendContainer = ({
     sourceOptions
   );
 
-  useEffect(() => {
-    if (sourceIneligible) {
-      setFormData(prev => ({ ...prev, source: '' }));
-    }
-  }, [sourceIneligible]);
-
-  useEffect(() => {
-    const id = setTimeout(
-      () => setDebouncedAmount(formData.amount),
-      SUGGESTION_DEBOUNCE_MS
-    );
-    return () => clearTimeout(id);
-  }, [formData.amount]);
-
-  useEffect(() => {
-    setSuggestionsDismissed(false);
-  }, [debouncedAmount]);
+  // An ineligible source (e.g. after switching type) is cleared while
+  // rendering rather than in an effect.
+  if (sourceIneligible) {
+    setFormData(prev => ({ ...prev, source: '' }));
+  }
 
   const { data: comboSuggestions = [] } = useTransactionSuggestions({
     amount: debouncedAmount,

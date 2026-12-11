@@ -1,18 +1,46 @@
-import { Alert, AlertTitle, Box, Paper, SxProps } from '@mui/material';
-import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Alert,
+  AlertTitle,
+  Box,
+  CircularProgress,
+  Paper,
+  SxProps,
+} from '@mui/material';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
 import { BudtrHeader } from './components/layout/BudtrHeader';
 import { PageTabs } from './components/layout/PageTabs';
 import { TabContainer } from './components/PageContainer';
 import { QueryProvider } from './components/providers/QueryProvider';
 import { ThemeProvider } from './components/providers/ThemeProvider';
-import { FinancialProfileLanding } from './features/financial-profile/FinancialProfileLanding';
-import { OverviewLanding } from './features/overview/OverviewLanding';
-import { TransactionLanding } from './features/transactions/TransactionLanding';
 import { useBudtrTranslation } from './hooks/useI18n';
 import { hasShellRegistry } from './hooks/useShellService';
 import { getStorage, initStorage, resetStorage } from './utils/storage';
 import { visuallyHidden } from './utils/visuallyHidden';
+
+// Tab panels load on first visit (react.dev: lazy), declared at module level so
+// the component types stay stable across renders.
+const OverviewLanding = lazy(() =>
+  import('./features/overview/OverviewLanding').then(m => ({
+    default: m.OverviewLanding,
+  }))
+);
+const TransactionLanding = lazy(() =>
+  import('./features/transactions/TransactionLanding').then(m => ({
+    default: m.TransactionLanding,
+  }))
+);
+const FinancialProfileLanding = lazy(() =>
+  import('./features/financial-profile/FinancialProfileLanding').then(m => ({
+    default: m.FinancialProfileLanding,
+  }))
+);
+
+const TabFallback = () => (
+  <Box sx={TabFallbackSx}>
+    <CircularProgress />
+  </Box>
+);
 
 // Assets live in Financial Profile's Net worth section, not in a tab.
 const TAB_IDS = ['overview', 'transactions', 'profile'] as const;
@@ -74,7 +102,9 @@ const Content: React.FC<Pick<AppProps, 'appBarSlot'>> = ({ appBarSlot }) => {
             value={activeTab}
             index={index}
           >
-            {visited.has(index) ? tab.content : null}
+            {visited.has(index) ? (
+              <Suspense fallback={<TabFallback />}>{tab.content}</Suspense>
+            ) : null}
           </TabContainer>
         ))}
       </Paper>
@@ -134,6 +164,13 @@ const RootSx: SxProps = {
   gap: 2,
   // The shell leaves the space under the app to us, so it scrolls with content.
   pb: 'var(--app-frame-bottom, 0px)',
+};
+
+const TabFallbackSx: SxProps = {
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  minHeight: 240,
 };
 
 const ContentCardSx: SxProps = {

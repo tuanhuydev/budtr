@@ -11,9 +11,9 @@ export default [
   { ignores: ['dist', 'node_modules', '*.log', '*.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  reactHooks.configs.flat.recommended,
   {
     plugins: {
-      'react-hooks': reactHooks,
       'jsx-a11y': jsxA11y,
       import: importPlugin,
       prettier: prettierPlugin,

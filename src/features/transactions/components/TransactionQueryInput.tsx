@@ -6,7 +6,7 @@ import {
   TextField,
   Tooltip,
 } from '@mui/material';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { TOUCH } from '@/configs/theme';
 import { useBudtrTranslation } from '@/hooks/useI18n';
@@ -27,6 +27,19 @@ interface TransactionQueryInputProps {
 }
 
 /**
+ * Plain text applies live while typing; a facet still being typed
+ * (`category:fo`) is held back until it is committed as a chip.
+ */
+const buildQuery = (tokens: string[], inputValue: string): string => {
+  const pending = inputValue.trim();
+  const live =
+    pending && !pending.includes(':') && !hasUnclosedQuote(pending)
+      ? pending
+      : '';
+  return [...tokens, live].filter(Boolean).join(' ');
+};
+
+/**
  * Single search box for the compact `key:value` filter syntax. Committed
  * tokens render as removable chips; the parsing itself lives in
  * `utils/parseTransactionQuery`.
@@ -39,62 +52,62 @@ export const TransactionQueryInput = ({
   const [tokens, setTokens] = useState<string[]>(defaultTokens);
   const [inputValue, setInputValue] = useState('');
 
-  // Plain text applies live while typing; a facet still being typed
-  // (`category:fo`) is held back until it is committed as a chip.
-  useEffect(() => {
-    const pending = inputValue.trim();
-    const live =
-      pending && !pending.includes(':') && !hasUnclosedQuote(pending)
-        ? pending
-        : '';
-    onQueryChange([...tokens, live].filter(Boolean).join(' '));
-  }, [tokens, inputValue, onQueryChange]);
-
   const options = useMemo(() => getQuerySuggestions(inputValue), [inputValue]);
 
-  const handleInputChange = useCallback(
-    (_event: React.SyntheticEvent, next: string, reason: string) => {
-      if (reason !== 'input') {
-        setInputValue(next);
-        return;
-      }
-      const parts = tokenizeQuery(next);
-      if (!parts.length) {
-        setInputValue('');
-        return;
-      }
-      // A trailing space (outside quotes) completes the last token; pasted
-      // multi-token text commits everything except the token being typed.
-      const lastIsOpen = !/\s$/.test(next) || hasUnclosedQuote(next);
-      const complete = lastIsOpen ? parts.slice(0, -1) : parts;
-      if (complete.length) setTokens(prev => addQueryTokens(prev, complete));
-      setInputValue(lastIsOpen ? parts[parts.length - 1] : '');
-    },
-    []
-  );
+  // Notify the parent from the event handlers that change the query, not from
+  // an effect (react.dev: You Might Not Need an Effect).
+  const update = (nextTokens: string[], nextInput: string) => {
+    setTokens(nextTokens);
+    setInputValue(nextInput);
+    onQueryChange(buildQuery(nextTokens, nextInput));
+  };
 
-  const handleChange = useCallback(
-    (_event: React.SyntheticEvent, next: string[], reason: string) => {
-      if (next.length <= tokens.length) {
-        setTokens(next);
-        return;
-      }
-      const added = next.slice(tokens.length).flatMap(tokenizeQuery);
-      // Picking a facet key (`category:`) continues typing instead of
-      // committing an empty filter.
-      if (
-        reason === 'selectOption' &&
-        added.length === 1 &&
-        added[0].endsWith(':')
-      ) {
-        setInputValue(added[0]);
-        return;
-      }
-      setTokens(prev => addQueryTokens(prev, added));
-      setInputValue('');
-    },
-    [tokens.length]
-  );
+  const handleInputChange = (
+    _event: React.SyntheticEvent,
+    next: string,
+    reason: string
+  ) => {
+    if (reason !== 'input') {
+      update(tokens, next);
+      return;
+    }
+    const parts = tokenizeQuery(next);
+    if (!parts.length) {
+      update(tokens, '');
+      return;
+    }
+    // A trailing space (outside quotes) completes the last token; pasted
+    // multi-token text commits everything except the token being typed.
+    const lastIsOpen = !/\s$/.test(next) || hasUnclosedQuote(next);
+    const complete = lastIsOpen ? parts.slice(0, -1) : parts;
+    update(
+      complete.length ? addQueryTokens(tokens, complete) : tokens,
+      lastIsOpen ? parts[parts.length - 1] : ''
+    );
+  };
+
+  const handleChange = (
+    _event: React.SyntheticEvent,
+    next: string[],
+    reason: string
+  ) => {
+    if (next.length <= tokens.length) {
+      update(next, inputValue);
+      return;
+    }
+    const added = next.slice(tokens.length).flatMap(tokenizeQuery);
+    // Picking a facet key (`category:`) continues typing instead of
+    // committing an empty filter.
+    if (
+      reason === 'selectOption' &&
+      added.length === 1 &&
+      added[0].endsWith(':')
+    ) {
+      update(tokens, added[0]);
+      return;
+    }
+    update(addQueryTokens(tokens, added), '');
+  };
 
   return (
     <Autocomplete

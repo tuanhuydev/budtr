@@ -9,7 +9,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { GridPaginationModel } from '@mui/x-data-grid';
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { PHONE } from '@/configs/theme';
@@ -58,6 +58,13 @@ export const TransactionLanding = () => {
   const [query, setQuery] = useState(() =>
     isPhone ? '' : defaultTokens.join(' ')
   );
+  // The search box is keyed by layout and remounts with that layout's default
+  // query, so the query follows it (adjusted while rendering, not in an effect).
+  const [queryLayout, setQueryLayout] = useState(isPhone);
+  if (queryLayout !== isPhone) {
+    setQueryLayout(isPhone);
+    setQuery(isPhone ? '' : defaultTokens.join(' '));
+  }
   const debouncedQuery = useDebouncedValue(query, 300);
   const parsedQuery = useMemo(
     () => parseTransactionQuery(debouncedQuery),
@@ -71,6 +78,17 @@ export const TransactionLanding = () => {
       ),
     [parsedQuery, isPhone, typedDates, period]
   );
+
+  // Reset to first page whenever the effective filters change, adjusting state
+  // while rendering (react.dev: You Might Not Need an Effect) so the stale page
+  // is never fetched for the new filters.
+  const filterKey = JSON.stringify(filterParams);
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (prevFilterKey !== filterKey) {
+    setPrevFilterKey(filterKey);
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+    setPhoneLimit(PHONE_PAGE_SIZE);
+  }
 
   // React Query hooks
   const {
@@ -96,21 +114,8 @@ export const TransactionLanding = () => {
 
   const transactions = transactionsData?.transactions ?? [];
 
-  // Maintain stable rowCount during loading to prevent undefined issues
-  const rowCountRef = useRef(transactionsData?.total || 0);
-  const rowCount = useMemo(() => {
-    if (transactionsData?.total !== undefined) {
-      rowCountRef.current = transactionsData.total;
-    }
-    return rowCountRef.current;
-  }, [transactionsData?.total]);
-
-  // Reset to first page whenever the effective filters change
-  const filterKey = JSON.stringify(filterParams);
-  useEffect(() => {
-    setPaginationModel(prev => ({ ...prev, page: 0 }));
-    setPhoneLimit(PHONE_PAGE_SIZE);
-  }, [filterKey]);
+  // keepPreviousData keeps the last total while a new filter set loads.
+  const rowCount = transactionsData?.total ?? 0;
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedTransaction, setSelectedTransaction] =

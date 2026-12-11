@@ -1,5 +1,5 @@
 import type { i18n } from 'i18next';
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import { useShellService } from './useShellService';
 
@@ -809,6 +809,22 @@ const budtrTranslations = {
   },
 };
 
+const registeredInstances = new WeakSet<i18n>();
+const registeredListeners = new Set<() => void>();
+
+const subscribeRegistered = (listener: () => void) => {
+  registeredListeners.add(listener);
+  return () => {
+    registeredListeners.delete(listener);
+  };
+};
+
+const markRegistered = (instance: i18n) => {
+  if (registeredInstances.has(instance)) return;
+  registeredInstances.add(instance);
+  registeredListeners.forEach(listener => listener());
+};
+
 /**
  * Hook to initialize budtr translations
  * Adds budtr namespace to shell's i18n instance
@@ -816,13 +832,14 @@ const budtrTranslations = {
  */
 export function useI18n() {
   const i18nInstance = useShellService<i18n>('i18n');
-  const [isReady, setIsReady] = useState(false);
+  // Readiness is derived from an external store of instances budtr's namespace
+  // was registered on (no setState in the registering effect).
+  const isReady = useSyncExternalStore(subscribeRegistered, () =>
+    i18nInstance ? registeredInstances.has(i18nInstance) : false
+  );
 
   useEffect(() => {
-    if (!i18nInstance) {
-      setIsReady(false);
-      return;
-    }
+    if (!i18nInstance) return;
 
     // Newer shells take the baseline and layer signed server patches on top.
     const { registerNamespace } = i18nInstance as i18n & {
@@ -833,7 +850,7 @@ export function useI18n() {
     };
     if (typeof registerNamespace === 'function') {
       registerNamespace.call(i18nInstance, 'budtr', budtrTranslations);
-      setIsReady(true);
+      markRegistered(i18nInstance);
       return;
     }
 
@@ -851,7 +868,7 @@ export function useI18n() {
       }
     });
 
-    setIsReady(true);
+    markRegistered(i18nInstance);
   }, [i18nInstance]);
 
   return { i18nInstance, isReady };
@@ -863,31 +880,19 @@ export function useI18n() {
  */
 export function useBudtrTranslation() {
   const { i18nInstance, isReady } = useI18n();
-  const [, forceUpdate] = useState({});
-
-  useEffect(() => {
-    if (!i18nInstance) return;
-
-    // Listen to language changes
-    const onLanguageChanged = () => {
-      forceUpdate({});
-    };
-
-    i18nInstance.on('languageChanged', onLanguageChanged);
-    return () => {
-      i18nInstance.off('languageChanged', onLanguageChanged);
-    };
-  }, [i18nInstance]);
+  // Re-render (and hand out a new `t`) whenever the shell changes language.
+  const language = useSyncExternalStore(
+    listener => {
+      if (!i18nInstance) return () => {};
+      i18nInstance.on('languageChanged', listener);
+      return () => i18nInstance.off('languageChanged', listener);
+    },
+    () => i18nInstance?.language
+  );
 
   const t = (key: string): string => {
-    if (!i18nInstance || !isReady) {
-      // console.warn('[Budtr] Translation not ready:', key);
-      return key;
-    }
-
-    const translated = i18nInstance.t(`budtr:${key}`);
-    // console.log(`[Budtr] Translating "${key}" -> "${translated}"`);
-    return translated;
+    if (!i18nInstance || !isReady) return key;
+    return i18nInstance.t(`budtr:${key}`, { lng: language });
   };
 
   return { t, isReady, i18n: i18nInstance };

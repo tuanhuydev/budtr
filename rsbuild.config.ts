@@ -1,10 +1,20 @@
 import { defineConfig } from '@rsbuild/core';
+import { pluginBabel } from '@rsbuild/plugin-babel';
 import { pluginReact } from '@rsbuild/plugin-react';
 import { pluginSvgr } from '@rsbuild/plugin-svgr';
 
 export default defineConfig({
   plugins: [
     pluginReact(),
+    // React Compiler (react.dev/learn/react-compiler, Rsbuild setup via
+    // @rsbuild/plugin-babel). React 19 is the compiler's default target.
+    pluginBabel({
+      include: /\.(?:jsx|tsx|ts)$/,
+      exclude: /\.test\.ts$/,
+      babelLoaderOptions(opts) {
+        opts.plugins?.unshift('babel-plugin-react-compiler');
+      },
+    }),
     pluginSvgr({
       svgrOptions: {
         exportType: 'default',

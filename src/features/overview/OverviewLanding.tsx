@@ -6,24 +6,59 @@ import {
   useTheme,
 } from '@mui/material';
 import { startOfDay, endOfDay, addDays } from 'date-fns';
-import { useState, useEffect } from 'react';
+import { ComponentType, lazy, Suspense, useState, useEffect } from 'react';
 
 import { WidgetSurfaceContext } from '@/components/ui/WidgetSurfaceContext';
+import { CHART_HEIGHT } from '@/configs/chartTheme';
 
 import { useAssets } from '../../hooks/api/useAssets';
 import { useTransactions } from '../../hooks/api/useTransactions';
 
 import { DailySpendContainer } from './components/DailySpendContainer';
 import { CategoryBreakdown } from './components/insights/CategoryBreakdown';
-import { MonthlyComparison } from './components/insights/MonthlyComparison';
-import { SavingsProgress } from './components/insights/SavingsProgress';
-import { SpendingTrends } from './components/insights/SpendingTrends';
-import { MoneyMix } from './components/MoneyMix';
+import { ChartSkeleton } from './components/insights/ChartSkeleton';
 import { Row, Row3 } from './components/Row';
 import { SpendCalendar } from './components/spend/SpendCalendar';
 import { SpendHeatmap } from './components/spend/SpendHeatmap';
 import { TopTransactions } from './components/TopTransactions';
-import { WeeklyComparison } from './components/WeeklyComparison';
+
+/**
+ * Chart widgets pull in @mui/x-charts, so each loads on demand (react.dev:
+ * lazy + Suspense). Wrapped once at module level, never inside a component.
+ */
+const lazyWidget = (load: () => Promise<{ default: ComponentType }>) => {
+  const Widget = lazy(load);
+  const Wrapped = () => (
+    <Suspense fallback={<ChartSkeleton width='100%' height={CHART_HEIGHT} />}>
+      <Widget />
+    </Suspense>
+  );
+  return Wrapped;
+};
+
+const MoneyMixWidget = lazy(() =>
+  import('./components/MoneyMix').then(m => ({ default: m.MoneyMix }))
+);
+const SpendingTrends = lazyWidget(() =>
+  import('./components/insights/SpendingTrends').then(m => ({
+    default: m.SpendingTrends,
+  }))
+);
+const SavingsProgress = lazyWidget(() =>
+  import('./components/insights/SavingsProgress').then(m => ({
+    default: m.SavingsProgress,
+  }))
+);
+const MonthlyComparison = lazyWidget(() =>
+  import('./components/insights/MonthlyComparison').then(m => ({
+    default: m.MonthlyComparison,
+  }))
+);
+const WeeklyComparison = lazyWidget(() =>
+  import('./components/WeeklyComparison').then(m => ({
+    default: m.WeeklyComparison,
+  }))
+);
 
 export const OverviewLanding = () => {
   const isXl = useMediaQuery(useTheme().breakpoints.up('xl'));
@@ -69,7 +104,13 @@ export const OverviewLanding = () => {
               />
             )
           }
-          right={<MoneyMix today={today} />}
+          right={
+            <Suspense
+              fallback={<ChartSkeleton width='100%' height={CHART_HEIGHT} />}
+            >
+              <MoneyMixWidget today={today} />
+            </Suspense>
+          }
         />
         <Row
           left={<SpendHeatmap today={today} />}

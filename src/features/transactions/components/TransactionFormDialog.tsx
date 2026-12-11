@@ -58,6 +58,8 @@ export const TransactionFormDialog = ({
       </DialogTitle>
       <DialogContent>
         <TransactionForm
+          // Reset the form by identity, not by effect (react.dev: Resetting state with a key).
+          key={transaction?.id ?? 'new'}
           transaction={transaction ?? undefined}
           assets={assets}
           expenseAssets={expenseAssets}

@@ -4,7 +4,7 @@ import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { Box, Chip, IconButton, Typography } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { HIDDEN_BALANCE_PATTERN } from '@/configs/constants';
 import { tabularNums } from '@/configs/theme';
@@ -48,7 +48,13 @@ export const AssetCard = ({
   const typeColor = ASSET_TYPE_COLOR[asset.type] ?? 'default';
   const [showBalance, setShowBalance] = useState(showAll);
 
-  useEffect(() => setShowBalance(showAll), [showAll]);
+  // Follow the parent's "show all" switch: adjust state while rendering
+  // (react.dev: Adjusting some state when a prop changes).
+  const [prevShowAll, setPrevShowAll] = useState(showAll);
+  if (prevShowAll !== showAll) {
+    setPrevShowAll(showAll);
+    setShowBalance(showAll);
+  }
 
   return (
     <Box sx={cardSx}>

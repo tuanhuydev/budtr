@@ -1,6 +1,6 @@
 import ChevronDownIcon from '@mui/icons-material/ExpandMore';
 import { Box, Button, Menu, MenuItem, Popover, SxProps } from '@mui/material';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { DateRange, DateRangePicker } from '@/components/DateRangePicker';
 import { useBudtrTranslation } from '@/hooks/useI18n';
@@ -14,7 +14,8 @@ export const PeriodMenu = ({
   onCustomRangeChange,
 }: PeriodPillsProps) => {
   const { t } = useBudtrTranslation();
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  // Anchor kept in state (callback ref) so it is never read from a ref in render.
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [rangeOpen, setRangeOpen] = useState(false);
   const current = PERIOD_OPTIONS.find(option => option.value === period);
@@ -30,7 +31,7 @@ export const PeriodMenu = ({
   return (
     <>
       <Button
-        ref={buttonRef}
+        ref={setAnchorEl}
         variant='outlined'
         size='small'
         endIcon={<ChevronDownIcon />}
@@ -46,7 +47,7 @@ export const PeriodMenu = ({
       </Button>
       <Menu
         open={menuOpen}
-        anchorEl={buttonRef.current}
+        anchorEl={anchorEl}
         onClose={() => setMenuOpen(false)}
       >
         {PERIOD_OPTIONS.map(option => (
@@ -65,7 +66,7 @@ export const PeriodMenu = ({
       </Menu>
       <Popover
         open={rangeOpen}
-        anchorEl={buttonRef.current}
+        anchorEl={anchorEl}
         onClose={() => setRangeOpen(false)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
       >

@@ -30,6 +30,8 @@ export const AssetFormDialog = ({
       </DialogTitle>
       <DialogContent>
         <AssetForm
+          // Reset the form by identity, not by effect (react.dev: Resetting state with a key).
+          key={asset?.id ?? 'new'}
           asset={asset}
           onSave={onSave}
           onCancel={onClose}

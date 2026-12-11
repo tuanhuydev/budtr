@@ -1,5 +1,5 @@
 import { TextField, TextFieldProps } from '@mui/material';
-import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
@@ -26,6 +26,12 @@ const PASTE_TYPES = [
   'insertReplacementText',
 ];
 
+/** The amount rounded to the currency's decimals, or null if it already fits. */
+const roundedAmount = (text: string, code: string): string | null => {
+  if (!text || parseAmount(text, code) !== null) return null;
+  return String(fromMinor(toMinor(Number(text), code), code));
+};
+
 /** Emits the canonical amount string ("1234.5") through a change event. */
 export const AmountInput = (props?: AmountInputProps) => {
   const { value = '', onChange, currency, ...rest } = props || {};
@@ -38,18 +44,20 @@ export const AmountInput = (props?: AmountInputProps) => {
   const [displayValue, setDisplayValue] = useState<string>(
     formatAmount(String(value))
   );
-  const latest = useRef({ onChange, value });
-  latest.current = { onChange, value };
+  // The parent's onChange, read by effects and handlers without re-subscribing.
+  const onChangeRef = useRef(onChange);
+  const valueRef = useRef(value);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    valueRef.current = value;
+  });
 
-  const emit = useCallback(
-    (e: ChangeEvent<HTMLInputElement>, canonical: string) => {
-      latest.current.onChange?.({
-        ...e,
-        target: { ...e.target, value: canonical },
-      } as ChangeEvent<HTMLInputElement>);
-    },
-    []
-  );
+  const emit = (e: ChangeEvent<HTMLInputElement>, canonical: string) => {
+    onChange?.({
+      ...e,
+      target: { ...e.target, value: canonical },
+    } as ChangeEvent<HTMLInputElement>);
+  };
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const inputType = (e.nativeEvent as InputEvent | undefined)?.inputType;
@@ -64,24 +72,32 @@ export const AmountInput = (props?: AmountInputProps) => {
     emit(e, canonical);
   };
 
-  // Follow outside changes (reset, edit another record), but never clobber
-  // what is being typed, e.g. "12." whose number is still 12.
-  useEffect(() => {
+  // Follow outside changes (reset, edit another record) by adjusting state
+  // while rendering, never clobbering what is being typed, e.g. "12." whose
+  // number is still 12. A currency with fewer decimals can leave too many in
+  // the value: show it rounded (the effect below reports the rounded value).
+  const [synced, setSynced] = useState({ value, code });
+  if (synced.value !== value || synced.code !== code) {
+    setSynced({ value, code });
     const external = String(value);
-    const shown = sanitizeAmount(displayValue, code) ?? '';
-    if (Number(shown || 0) !== Number(external || 0)) {
-      setDisplayValue(formatAmount(parseAmount(external, code) ?? external));
+    if (synced.value !== value) {
+      const shown = sanitizeAmount(displayValue, code) ?? '';
+      if (Number(shown || 0) !== Number(external || 0)) {
+        setDisplayValue(formatAmount(parseAmount(external, code) ?? external));
+      }
     }
-  }, [value]);
+    if (synced.code !== code && roundedAmount(String(value ?? ''), code)) {
+      setDisplayValue(
+        formatAmount(roundedAmount(String(value ?? ''), code) as string)
+      );
+    }
+  }
 
-  // A currency with fewer decimals can leave too many in the value: round it.
+  // Report the rounded value to the parent (an external system: form state).
   useEffect(() => {
-    const current = latest.current.value;
-    const text = String(current ?? '');
-    if (!text || parseAmount(text, code) !== null) return;
-    const rounded = String(fromMinor(toMinor(Number(text), code), code));
-    setDisplayValue(formatAmount(rounded));
-    latest.current.onChange?.({
+    const rounded = roundedAmount(String(valueRef.current ?? ''), code);
+    if (rounded === null) return;
+    onChangeRef.current?.({
       target: { value: rounded },
     } as ChangeEvent<HTMLInputElement>);
   }, [code]);

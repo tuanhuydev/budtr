@@ -53,17 +53,21 @@ export function getShellService<T = unknown>(serviceName: string): T | null {
  * Never retries when there is no registry at all (standalone).
  */
 export function useShellService<T = unknown>(serviceName: string): T | null {
-  const [service, setService] = useState<T | null>(() =>
-    lookup<T>(serviceName)
-  );
+  const [state, setState] = useState(() => ({
+    name: serviceName,
+    service: lookup<T>(serviceName),
+  }));
+  // A different service name starts over: adjust state while rendering
+  // (react.dev: You Might Not Need an Effect) instead of resetting in an effect.
+  let service = state.service;
+  if (state.name !== serviceName) {
+    service = lookup<T>(serviceName);
+    setState({ name: serviceName, service });
+  }
+  const resolved = service !== null;
 
   useEffect(() => {
-    const found = lookup<T>(serviceName);
-    if (found !== null) {
-      setService(found);
-      return;
-    }
-    setService(null);
+    if (resolved) return;
     if (!hasShellRegistry()) {
       warnOnce(serviceName, 'shell registry not found');
       return;
@@ -73,7 +77,7 @@ export function useShellService<T = unknown>(serviceName: string): T | null {
     const timer = setInterval(() => {
       const next = lookup<T>(serviceName);
       if (next !== null) {
-        setService(next);
+        setState({ name: serviceName, service: next });
         clearInterval(timer);
       } else if (Date.now() - startedAt >= RETRY_WINDOW_MS) {
         clearInterval(timer);
@@ -81,7 +85,7 @@ export function useShellService<T = unknown>(serviceName: string): T | null {
       }
     }, RETRY_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [serviceName]);
+  }, [serviceName, resolved]);
 
   return service;
 }
