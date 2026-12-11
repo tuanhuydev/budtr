@@ -8,7 +8,9 @@ import { useEffect, useState } from 'react';
 
 import { HIDDEN_BALANCE_PATTERN } from '@/configs/constants';
 import { tabularNums } from '@/configs/theme';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { formatMoney } from '@/shared/lib/money';
 import { Asset, AssetType } from '@/types/asset';
 
 interface AssetCardProps {
@@ -42,6 +44,7 @@ export const AssetCard = ({
   showBalance: showAll = false,
 }: AssetCardProps) => {
   const { t } = useBudtrTranslation();
+  const [displayCurrency] = useDisplayCurrency();
   const typeColor = ASSET_TYPE_COLOR[asset.type] ?? 'default';
   const [showBalance, setShowBalance] = useState(showAll);
 
@@ -98,7 +101,10 @@ export const AssetCard = ({
           sx={balanceSx}
         >
           {showBalance
-            ? `${asset.currentBalance.toLocaleString()} ${asset.currency || 'VND'}`
+            ? formatMoney(
+                asset.currentBalance,
+                asset.currency || displayCurrency
+              )
             : HIDDEN_BALANCE_PATTERN}
         </Typography>
         <IconButton

@@ -7,7 +7,9 @@ import { z } from 'zod';
 import { FormAmountInput } from '@/components/form/FormAmountInput';
 import { FormSelect } from '@/components/form/FormSelect';
 import { FormTextField } from '@/components/form/FormTextField';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { SUPPORTED_CURRENCIES, normalizeCurrency } from '@/shared/lib/money';
 import {
   ASSET_GROUPS,
   ASSET_SUBTYPES,
@@ -22,11 +24,14 @@ import {
   splitAssetType,
 } from '@/utils/assetType';
 
-const getDefaultValues = (asset?: Asset | null) => ({
+const getDefaultValues = (
+  asset: Asset | null | undefined,
+  fallback: string
+) => ({
   name: asset?.name ?? '',
   ...splitAssetType(asset?.type),
   currentBalance: asset ? String(asset.currentBalance) : '',
-  currency: 'VND',
+  currency: normalizeCurrency(asset?.currency, fallback),
   expensable: asset ? (asset.expensable ?? true) : false,
 });
 
@@ -94,6 +99,7 @@ export const AssetForm = ({
   extra,
 }: AssetFormProps) => {
   const { t } = useBudtrTranslation();
+  const [displayCurrency] = useDisplayCurrency();
 
   const initial = splitAssetType(asset?.type);
   const legacyGroup = initial.subType ? '' : initial.group;
@@ -113,19 +119,24 @@ export const AssetForm = ({
 
   const { control, handleSubmit, reset, setValue } = useForm<AssetFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: getDefaultValues(asset),
+    defaultValues: getDefaultValues(asset, displayCurrency),
   });
 
   // A new asset follows its type's default until the user flips the switch.
   const expensableTouched = useRef(false);
   const group = useWatch({ control, name: 'group' });
   const subType = useWatch({ control, name: 'subType' });
+  const currency = useWatch({ control, name: 'currency' });
+  const currencyOptions = useMemo(
+    () => [...new Set<string>([...SUPPORTED_CURRENCIES, currency])],
+    [currency]
+  );
   const type = joinAssetType(group, subType);
   const subTypes = ASSET_SUBTYPES[group as AssetGroup] ?? [];
 
   useEffect(() => {
     expensableTouched.current = false;
-    reset(getDefaultValues(asset));
+    reset(getDefaultValues(asset, displayCurrency));
   }, [asset, reset]);
 
   useEffect(() => {
@@ -188,16 +199,24 @@ export const AssetForm = ({
         <FormAmountInput
           name='currentBalance'
           control={control}
+          currency={currency}
           label={t('assets.currentBalance')}
           sx={{ flex: 1 }}
         />
-        <FormTextField
+        {/* Fixed once created: the balance is in this currency. */}
+        <FormSelect
           name='currency'
           control={control}
           label={t('assets.currency')}
-          disabled
-          sx={{ width: 80 }}
-        />
+          disabled={!!asset}
+          sx={{ width: 110 }}
+        >
+          {currencyOptions.map(code => (
+            <MenuItem key={code} value={code}>
+              {code}
+            </MenuItem>
+          ))}
+        </FormSelect>
       </Box>
       <Controller
         name='expensable'

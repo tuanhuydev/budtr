@@ -19,32 +19,44 @@ const asset = (id: string, type: AssetType, currentBalance: number): Asset => ({
 
 describe('summarizeAssets', () => {
   it('totals balances and groups them by type, largest first', () => {
-    const { total, shares } = summarizeAssets([
+    const [vnd] = summarizeAssets([
       asset('a', AssetType.CASH, 100),
       asset('b', AssetType.INVESTMENT, 600),
       asset('c', AssetType.CASH, 300),
     ]);
-    expect(total).toBe(1000);
-    expect(shares).toEqual([
+    expect(vnd.currency).toBe('VND');
+    expect(vnd.total).toBe(1000);
+    expect(vnd.shares).toEqual([
       { type: AssetType.INVESTMENT, balance: 600, share: 0.6 },
       { type: AssetType.CASH, balance: 400, share: 0.4 },
     ]);
   });
 
   it('counts a negative type as a 0 share of what is owned', () => {
-    const { total, shares } = summarizeAssets([
+    const [vnd] = summarizeAssets([
       asset('a', AssetType.CASH, 1000),
       asset('b', AssetType.BANK, -200),
     ]);
-    expect(total).toBe(800);
-    expect(shares.map(s => s.share)).toEqual([1, 0]);
+    expect(vnd.total).toBe(800);
+    expect(vnd.shares.map(s => s.share)).toEqual([1, 0]);
   });
 
   it('gives zero shares when there is nothing', () => {
-    expect(summarizeAssets([])).toEqual({ total: 0, shares: [] });
+    expect(summarizeAssets([])).toEqual([]);
     expect(
-      summarizeAssets([asset('a', AssetType.BANK, 0)]).shares[0].share
+      summarizeAssets([asset('a', AssetType.BANK, 0)])[0].shares[0].share
     ).toBe(0);
+  });
+
+  it('keeps currencies apart and adds cents exactly', () => {
+    const [vnd, usd] = summarizeAssets([
+      { ...asset('a', AssetType.CASH, 0.1), currency: 'USD' },
+      { ...asset('b', AssetType.BANK, 0.2), currency: 'USD' },
+      { ...asset('c', AssetType.CASH, 5_000_000), currency: 'VND' },
+    ]);
+    expect(vnd).toMatchObject({ currency: 'VND', totalMinor: 5_000_000 });
+    expect(usd).toMatchObject({ currency: 'USD', totalMinor: 30, total: 0.3 });
+    expect(usd.shares.reduce((s, x) => s + x.share, 0)).toBeCloseTo(1);
   });
 });
 

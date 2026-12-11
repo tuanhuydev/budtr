@@ -1,0 +1,34 @@
+import { MenuItem, Select, SxProps } from '@mui/material';
+
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
+import { useBudtrTranslation } from '@/hooks/useI18n';
+import { SUPPORTED_CURRENCIES } from '@/shared/lib/money';
+
+/**
+ * Picks the currency used for figures the API sums without one, and for new
+ * records. Stored per user via the shell storage service.
+ */
+export const DisplayCurrencySelect = () => {
+  const { t } = useBudtrTranslation();
+  const [currency, setCurrency] = useDisplayCurrency();
+
+  return (
+    <Select
+      size='small'
+      variant='standard'
+      disableUnderline
+      value={currency}
+      onChange={e => setCurrency(e.target.value)}
+      inputProps={{ 'aria-label': t('overview.displayCurrency') }}
+      sx={SelectSx}
+    >
+      {SUPPORTED_CURRENCIES.map(code => (
+        <MenuItem key={code} value={code}>
+          {code}
+        </MenuItem>
+      ))}
+    </Select>
+  );
+};
+
+const SelectSx: SxProps = { fontSize: 12, color: 'text.secondary' };

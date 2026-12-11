@@ -4,11 +4,14 @@ import { useMemo } from 'react';
 
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { formatMinor } from '@/shared/lib/money';
 import type { Asset } from '@/types/asset';
 import { ExpenseType } from '@/types/common';
 import { Transaction } from '@/types/transaction';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
+import { summarizeByCurrency } from '@/utils/transactionTotals';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -19,11 +22,6 @@ interface TransactionListProps {
   onSelect: (transaction: Transaction) => void;
   onLoadMore: () => void;
 }
-
-const sumOf = (transactions: Transaction[], type: ExpenseType) =>
-  transactions
-    .filter(tx => tx.type === type)
-    .reduce((sum, tx) => sum + tx.amount, 0);
 
 const groupByDay = (transactions: Transaction[]) => {
   const groups = new Map<string, Transaction[]>();
@@ -44,7 +42,12 @@ export const TransactionList = ({
   onLoadMore,
 }: TransactionListProps) => {
   const { t, i18n } = useBudtrTranslation();
+  const [displayCurrency] = useDisplayCurrency();
   const groups = useMemo(() => groupByDay(transactions), [transactions]);
+  const totals = useMemo(
+    () => summarizeByCurrency(transactions, displayCurrency),
+    [transactions, displayCurrency]
+  );
 
   if (!transactions.length) {
     return loading ? null : <EmptyState />;
@@ -59,14 +62,6 @@ export const TransactionList = ({
     return isToday(date) ? `${t('overview.today')} · ${text}` : text;
   };
 
-  const income = formatTransactionAmount(
-    sumOf(transactions, ExpenseType.INCOME),
-    ExpenseType.INCOME
-  );
-  const expense = formatTransactionAmount(
-    sumOf(transactions, ExpenseType.EXPENSE),
-    ExpenseType.EXPENSE
-  );
   const hasMore = transactions.length < total;
 
   return (
@@ -79,12 +74,17 @@ export const TransactionList = ({
             : `${total} ${t(`transactions.${total === 1 ? 'countOne' : 'count'}`)}`}
         </Typography>
         <Box sx={SumsSx}>
-          <Typography variant='body2' sx={{ color: income.color }}>
-            {income.displayText}
-          </Typography>
-          <Typography variant='body2' sx={{ color: expense.color }}>
-            {expense.displayText}
-          </Typography>
+          {/* One pair per currency: they are never added together. */}
+          {totals.map(group => (
+            <Box key={group.currency} sx={SumsSx}>
+              <Typography variant='body2' sx={{ color: 'success.main' }}>
+                {`+${formatMinor(group.incomeMinor, group.currency)}`}
+              </Typography>
+              <Typography variant='body2' sx={{ color: 'error.main' }}>
+                {`-${formatMinor(group.expenseMinor, group.currency)}`}
+              </Typography>
+            </Box>
+          ))}
         </Box>
       </Box>
 
@@ -94,7 +94,11 @@ export const TransactionList = ({
             {dayLabel(new Date(items[0].createdAt))}
           </Typography>
           {items.map(tx => {
-            const amount = formatTransactionAmount(tx.amount, tx.type);
+            const amount = formatTransactionAmount(
+              tx.amount,
+              tx.type,
+              tx.currency || displayCurrency
+            );
             const detail =
               tx.description || assets.find(a => a.id === tx.source)?.name;
             const category = tx.category || 'OTHER';
@@ -152,6 +156,7 @@ const TotalsSx: SxProps = {
 
 const SumsSx: SxProps = {
   display: 'flex',
+  flexWrap: 'wrap',
   gap: 1.5,
   fontWeight: 600,
   fontVariantNumeric: 'tabular-nums',

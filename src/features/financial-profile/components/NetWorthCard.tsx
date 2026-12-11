@@ -29,6 +29,7 @@ import {
   useUpdateAsset,
 } from '@/hooks/api/useAssets';
 import { useSaveFinancialProfile } from '@/hooks/api/useFinancialProfile';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { useShellService } from '@/hooks/useShellService';
 import { Asset, AssetType } from '@/types/asset';
@@ -87,7 +88,9 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
   const [fundChoice, setFundChoice] = useState<boolean | null>(null);
 
   const fundIds = profile?.foundation.emergencyFundAssetIds ?? null;
-  const { total, shares } = summarizeAssets(assets);
+  const [displayCurrency] = useDisplayCurrency();
+  // One block per currency: balances in different currencies are not added.
+  const summaries = summarizeAssets(assets, displayCurrency);
   const visible = phone && !showAll ? assets.slice(0, PHONE_LIMIT) : assets;
 
   const inFund = (type: AssetType) =>
@@ -208,33 +211,43 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
           </Box>
         ) : (
           <>
-            <Hint>{t('assets.totalBalance')}</Hint>
-            <BigNumber>
-              {showBalances ? formatMoney(total) : HIDDEN_BALANCE_PATTERN}
-            </BigNumber>
-            <Box
-              sx={BarSx}
-              role='img'
-              aria-label={shares
-                .map(
-                  s => `${t(`assets.type.${s.type}`)} ${formatShare(s.share)}`
-                )
-                .join(', ')}
-            >
-              {shares.map(s => (
+            {summaries.map(({ currency, total, shares }) => (
+              <Box key={currency} sx={{ mb: 1.5 }}>
+                <Hint>
+                  {t('assets.totalBalance')}
+                  {summaries.length > 1 ? ` · ${currency}` : ''}
+                </Hint>
+                <BigNumber>
+                  {showBalances
+                    ? formatMoney(total, currency)
+                    : HIDDEN_BALANCE_PATTERN}
+                </BigNumber>
                 <Box
-                  key={s.type}
-                  sx={{ flexGrow: s.share, bgcolor: TYPE_COLOR[s.type] }}
+                  sx={BarSx}
+                  role='img'
+                  aria-label={shares
+                    .map(
+                      s =>
+                        `${t(`assets.type.${s.type}`)} ${formatShare(s.share)}`
+                    )
+                    .join(', ')}
+                >
+                  {shares.map(s => (
+                    <Box
+                      key={s.type}
+                      sx={{ flexGrow: s.share, bgcolor: TYPE_COLOR[s.type] }}
+                    />
+                  ))}
+                </Box>
+                <ChartLegend
+                  items={shares.map(s => ({
+                    id: s.type,
+                    label: `${t(`assets.type.${s.type}`)} ${formatShare(s.share)}`,
+                    color: TYPE_COLOR[s.type],
+                  }))}
                 />
-              ))}
-            </Box>
-            <ChartLegend
-              items={shares.map(s => ({
-                id: s.type,
-                label: `${t(`assets.type.${s.type}`)} ${formatShare(s.share)}`,
-                color: TYPE_COLOR[s.type],
-              }))}
-            />
+              </Box>
+            ))}
             <Box sx={GridSx}>
               {visible.map(asset => (
                 <AssetCard
