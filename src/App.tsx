@@ -1,5 +1,5 @@
-import { Box, Paper, SxProps } from '@mui/material';
-import React, { useState } from 'react';
+import { Alert, AlertTitle, Box, Paper, SxProps } from '@mui/material';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { BudtrHeader } from './components/layout/BudtrHeader';
 import { PageTabs } from './components/layout/PageTabs';
@@ -10,7 +10,8 @@ import { FinancialProfileLanding } from './features/financial-profile/FinancialP
 import { OverviewLanding } from './features/overview/OverviewLanding';
 import { TransactionLanding } from './features/transactions/TransactionLanding';
 import { useBudtrTranslation } from './hooks/useI18n';
-import { getStorage, initStorage } from './utils/storage';
+import { hasShellRegistry } from './hooks/useShellService';
+import { getStorage, initStorage, resetStorage } from './utils/storage';
 import { visuallyHidden } from './utils/visuallyHidden';
 
 // Assets live in Financial Profile's Net worth section, not in a tab.
@@ -81,8 +82,39 @@ const Content: React.FC<Pick<AppProps, 'appBarSlot'>> = ({ appBarSlot }) => {
   );
 };
 
+/** Shown when budtr is opened without the shell's service registry. */
+const StandaloneNotice: React.FC = () => {
+  const { t } = useBudtrTranslation();
+  // No shell means no i18n service, so t() echoes the key; fall back to English.
+  const text = (key: string, fallback: string) => {
+    const out = t(key);
+    return out === key ? fallback : out;
+  };
+  return (
+    <Alert severity='info' sx={{ m: 2 }}>
+      <AlertTitle>
+        {text('standalone.title', 'Open Budtr from the MFEX shell')}
+      </AlertTitle>
+      {text(
+        'standalone.body',
+        'Budtr runs inside the MFEX shell and cannot load data on its own.'
+      )}
+    </Alert>
+  );
+};
+
 const App: React.FC<AppProps> = ({ storageGrant, appBarSlot }) => {
-  initStorage(storageGrant);
+  // Content reads stored prefs on first render, so the grant must be set
+  // before then (idempotent, safe to repeat under StrictMode).
+  useMemo(() => initStorage(storageGrant), [storageGrant]);
+  // Re-apply after a StrictMode cleanup; drop the grant on unmount.
+  useEffect(() => {
+    initStorage(storageGrant);
+    return resetStorage;
+  }, [storageGrant]);
+
+  if (!hasShellRegistry()) return <StandaloneNotice />;
+
   return (
     <QueryProvider>
       <ThemeProvider>

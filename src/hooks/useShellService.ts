@@ -1,35 +1,92 @@
 import { useEffect, useState } from 'react';
 
-import type { ShellServiceRegistry } from '../types/shell';
+import type { ApiClient, ShellServiceRegistry } from '../types/shell';
 
-/**
- * Get a service from the shell registry
- * @param serviceName - Name of the service to retrieve
- * @returns Service instance or null if not found
- */
-export function getShellService<T = unknown>(serviceName: string): T | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
+const RETRY_INTERVAL_MS = 250;
+const RETRY_WINDOW_MS = 5000;
 
-  const registry: ShellServiceRegistry | undefined = window.__SHELL_SERVICES__;
+const warned = new Set<string>();
 
-  if (!registry) {
-    // eslint-disable-next-line no-console
-    console.warn('[Shell] Registry not found. Ensure shell app loaded first.');
-    return null;
-  }
-
-  return registry.get<T>(serviceName);
+function warnOnce(serviceName: string, reason: string) {
+  if (warned.has(serviceName)) return;
+  warned.add(serviceName);
+  // eslint-disable-next-line no-console
+  console.warn(`[Shell] Service "${serviceName}" unavailable: ${reason}`);
 }
 
+/** True when running inside the shell (its registry is on window). */
+export function hasShellRegistry(): boolean {
+  return typeof window !== 'undefined' && !!window.__SHELL_SERVICES__;
+}
+
+function lookup<T>(serviceName: string): T | null {
+  if (typeof window === 'undefined') return null;
+  const registry: ShellServiceRegistry | undefined = window.__SHELL_SERVICES__;
+  if (!registry) return null;
+  try {
+    return registry.get<T>(serviceName) ?? null;
+  } catch {
+    // Older shells throw on a miss.
+    return null;
+  }
+}
+
+/**
+ * Get a service from the shell registry (non-hook use).
+ * @returns Service instance or null if not found. Warns once per service.
+ */
+export function getShellService<T = unknown>(serviceName: string): T | null {
+  const service = lookup<T>(serviceName);
+  if (service === null) {
+    warnOnce(
+      serviceName,
+      hasShellRegistry() ? 'not registered' : 'shell registry not found'
+    );
+  }
+  return service;
+}
+
+/**
+ * Resolves a shell service. Synchronous on first render when already
+ * registered; otherwise retries for a few seconds (the shell may register
+ * services after this app mounts) and warns once per name if it never shows.
+ * Never retries when there is no registry at all (standalone).
+ */
 export function useShellService<T = unknown>(serviceName: string): T | null {
-  const [service, setService] = useState<T | null>(null);
+  const [service, setService] = useState<T | null>(() =>
+    lookup<T>(serviceName)
+  );
 
   useEffect(() => {
-    const serviceInstance = getShellService<T>(serviceName);
-    setService(serviceInstance);
+    const found = lookup<T>(serviceName);
+    if (found !== null) {
+      setService(found);
+      return;
+    }
+    setService(null);
+    if (!hasShellRegistry()) {
+      warnOnce(serviceName, 'shell registry not found');
+      return;
+    }
+
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      const next = lookup<T>(serviceName);
+      if (next !== null) {
+        setService(next);
+        clearInterval(timer);
+      } else if (Date.now() - startedAt >= RETRY_WINDOW_MS) {
+        clearInterval(timer);
+        warnOnce(serviceName, 'not registered');
+      }
+    }, RETRY_INTERVAL_MS);
+    return () => clearInterval(timer);
   }, [serviceName]);
 
   return service;
+}
+
+/** Shell `apiClient`, or null until available. */
+export function useApiClient(): ApiClient | null {
+  return useShellService<ApiClient>('apiClient');
 }

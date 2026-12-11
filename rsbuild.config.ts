@@ -115,6 +115,9 @@ export default defineConfig({
   },
 
   dev: {
+    // Lazy compilation POSTs to the host origin when hosted in the shell, so
+    // async chunks never build. Compile everything up front.
+    lazyCompilation: false,
     hmr: true,
     liveReload: true,
   },

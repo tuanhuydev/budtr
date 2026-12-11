@@ -8,13 +8,12 @@ import type {
   SavingsProgressChart,
   SpendingTrendsChart,
 } from '../../types/charts';
-import type { ApiClient } from '../../types/shell';
-import { useShellService } from '../useShellService';
+import { useApiClient } from '../useShellService';
 
 const CHARTS_KEY = 'charts';
 
 export const useBudgetVsActual = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   return useQuery<BudgetVsActualChart>({
     queryKey: [CHARTS_KEY, 'budget_vs_actual'],
     queryFn: () => chartsApi.fetchBudgetVsActual(apiClient!),
@@ -23,7 +22,7 @@ export const useBudgetVsActual = () => {
 };
 
 export const useSpendingTrends = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   return useQuery<SpendingTrendsChart>({
     queryKey: [CHARTS_KEY, 'spending_trends'],
     queryFn: () => chartsApi.fetchSpendingTrends(apiClient!),
@@ -32,7 +31,7 @@ export const useSpendingTrends = () => {
 };
 
 export const useCategoryBreakdown = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   return useQuery<CategoryBreakdownChart>({
     queryKey: [CHARTS_KEY, 'category_breakdown'],
     queryFn: () => chartsApi.fetchCategoryBreakdown(apiClient!),
@@ -41,7 +40,7 @@ export const useCategoryBreakdown = () => {
 };
 
 export const useMonthlyComparison = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   return useQuery<MonthlyComparisonChart>({
     queryKey: [CHARTS_KEY, 'monthly_comparison'],
     queryFn: () => chartsApi.fetchMonthlyComparison(apiClient!),
@@ -50,7 +49,7 @@ export const useMonthlyComparison = () => {
 };
 
 export const useSavingsProgress = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   return useQuery<SavingsProgressChart>({
     queryKey: [CHARTS_KEY, 'savings_progress'],
     queryFn: () => chartsApi.fetchSavingsProgress(apiClient!),

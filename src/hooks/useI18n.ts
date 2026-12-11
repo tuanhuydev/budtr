@@ -6,6 +6,10 @@ import { useShellService } from './useShellService';
 // Define your budtr-specific translations
 const budtrTranslations = {
   en: {
+    standalone: {
+      title: 'Open Budtr from the MFEX shell',
+      body: 'Budtr runs inside the MFEX shell and cannot load data on its own.',
+    },
     common: {
       save: 'Save',
       cancel: 'Cancel',
@@ -403,6 +407,10 @@ const budtrTranslations = {
     },
   },
   vi: {
+    standalone: {
+      title: 'Hãy mở Budtr từ MFEX shell',
+      body: 'Budtr chạy bên trong MFEX shell và không thể tự tải dữ liệu.',
+    },
     common: {
       save: 'Lưu',
       cancel: 'Hủy',

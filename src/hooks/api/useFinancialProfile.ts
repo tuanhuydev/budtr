@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { financialProfileApi } from '../../services/api';
 import type { FinancialProfileData } from '../../types/financialProfile';
 import type { ApiClient } from '../../types/shell';
-import { useShellService } from '../useShellService';
+import { useApiClient } from '../useShellService';
 
 import { FINANCIAL_PROFILE_QUERY_KEY } from './financialProfileKey';
 
@@ -11,7 +11,7 @@ const useProfileQuery = <T>(
   part: string,
   fetcher: (apiClient: ApiClient) => Promise<T>
 ) => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
 
   return useQuery({
     queryKey: [FINANCIAL_PROFILE_QUERY_KEY, part],
@@ -33,7 +33,7 @@ export const useProfileAnalysis = () =>
   useProfileQuery('analysis', financialProfileApi.fetchAnalysis);
 
 export const useSaveFinancialProfile = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   const queryClient = useQueryClient();
 
   return useMutation({

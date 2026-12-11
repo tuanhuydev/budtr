@@ -13,8 +13,7 @@ import {
   CreateTransactionParams,
   UpdateTransactionParams,
 } from '../../services/api';
-import type { ApiClient } from '../../types/shell';
-import { useShellService } from '../useShellService';
+import { useApiClient } from '../useShellService';
 
 import { FINANCIAL_PROFILE_QUERY_KEY } from './financialProfileKey';
 import { ASSETS_QUERY_KEY } from './useAssets';
@@ -32,7 +31,7 @@ export const useTransactions = (
   params?: FetchTransactionsParams,
   options?: UseTransactionsOptions
 ) => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
 
   // Create a clean params object for query key stability
   // Convert dates to ISO strings for consistent serialization
@@ -60,7 +59,7 @@ export const useTransactions = (
 };
 
 export const useCreateTransaction = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -79,7 +78,7 @@ export const useCreateTransaction = () => {
 };
 
 export const useUpdateTransaction = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -100,7 +99,7 @@ export const useUpdateTransaction = () => {
 export const useTransactionSuggestions = (
   params: FetchTransactionSuggestionsParams
 ) => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
 
   return useQuery({
     queryKey: [TRANSACTIONS_QUERY_KEY, 'suggestions', params],
@@ -110,7 +109,7 @@ export const useTransactionSuggestions = (
 };
 
 export const useDeleteTransaction = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
   const queryClient = useQueryClient();
 
   return useMutation({

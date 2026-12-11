@@ -20,6 +20,10 @@ import type {
 import type { ApiClient } from '../types/shell';
 import type { Transaction } from '../types/transaction';
 
+import { ApiError, requestJson, requestOk } from './request';
+
+export { ApiError, requestJson };
+
 // Stats API types
 export type TransactionByCategory = {
   key: string;
@@ -161,66 +165,48 @@ export const transactionsApi = {
       urlParams.toString() ? `?${urlParams.toString()}` : ''
     }`;
 
-    const response = await apiClient.request(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    const data = await response.json();
-    return data;
+    return requestJson<FetchTransactionsResponse>(
+      apiClient,
+      url,
+      { method: 'GET' },
+      'Failed to fetch transactions'
+    );
   },
 
   createTransaction: async (
     apiClient: ApiClient,
     data: CreateTransactionParams
   ): Promise<Transaction> => {
-    const response = await apiClient.request(`${AUTH_URL}/transactions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to create transaction');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      `${AUTH_URL}/transactions`,
+      { method: 'POST', body: JSON.stringify(data) },
+      'Failed to create transaction'
+    );
   },
 
   updateTransaction: async (
     apiClient: ApiClient,
     { id, ...data }: UpdateTransactionParams
   ): Promise<Transaction> => {
-    const response = await apiClient.request(`${AUTH_URL}/transactions/${id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to update transaction');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      `${AUTH_URL}/transactions/${id}`,
+      { method: 'PATCH', body: JSON.stringify(data) },
+      'Failed to update transaction'
+    );
   },
 
   deleteTransaction: async (
     apiClient: ApiClient,
     id: string | number
   ): Promise<void> => {
-    const response = await apiClient.request(`${AUTH_URL}/transactions/${id}`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to delete transaction');
-    }
+    await requestOk(
+      apiClient,
+      `${AUTH_URL}/transactions/${id}`,
+      { method: 'DELETE' },
+      'Failed to delete transaction'
+    );
   },
 
   fetchSuggestions: async (
@@ -240,35 +226,23 @@ export const transactionsApi = {
       urlParams.toString() ? `?${urlParams.toString()}` : ''
     }`;
 
-    const response = await apiClient.request(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch transaction suggestions');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      url,
+      { method: 'GET' },
+      'Failed to fetch transaction suggestions'
+    );
   },
 };
 
 export const budgetsApi = {
   fetchBudgets: async (apiClient: ApiClient): Promise<unknown[]> => {
-    const response = await apiClient.request(`${AUTH_URL}/budgets`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch budgets');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      `${AUTH_URL}/budgets`,
+      { method: 'GET' },
+      'Failed to fetch budgets'
+    );
   },
 };
 
@@ -281,18 +255,12 @@ export const assetsApi = {
       params?.expensable === undefined
         ? ''
         : `?expensable=${params.expensable}`;
-    const response = await apiClient.request(`${AUTH_URL}/assets${query}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch assets');
-    }
-
-    const data = await response.json();
+    const data = await requestJson<Asset[] | { assets?: Asset[] }>(
+      apiClient,
+      `${AUTH_URL}/assets${query}`,
+      { method: 'GET' },
+      'Failed to fetch assets'
+    );
     if (Array.isArray(data)) {
       return data;
     }
@@ -303,48 +271,33 @@ export const assetsApi = {
     apiClient: ApiClient,
     data: CreateAssetParams
   ): Promise<Asset> => {
-    const response = await apiClient.request(`${AUTH_URL}/assets`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to create asset');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      `${AUTH_URL}/assets`,
+      { method: 'POST', body: JSON.stringify(data) },
+      'Failed to create asset'
+    );
   },
 
   updateAsset: async (
     apiClient: ApiClient,
     { id, ...data }: UpdateAssetParams
   ): Promise<Asset> => {
-    const response = await apiClient.request(`${AUTH_URL}/assets/${id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to update asset');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      `${AUTH_URL}/assets/${id}`,
+      { method: 'PATCH', body: JSON.stringify(data) },
+      'Failed to update asset'
+    );
   },
 
   deleteAsset: async (apiClient: ApiClient, id: string | number) => {
-    const response = await apiClient.request(`${AUTH_URL}/assets/${id}`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to delete asset');
-    }
+    await requestOk(
+      apiClient,
+      `${AUTH_URL}/assets/${id}`,
+      { method: 'DELETE' },
+      'Failed to delete asset'
+    );
   },
 };
 
@@ -352,18 +305,12 @@ export const statsApi = {
   fetchStats: async (apiClient: ApiClient): Promise<StatsResponse> => {
     const url = `${AUTH_URL}/transactions/stats`;
 
-    const response = await apiClient.request(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch stats');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      url,
+      { method: 'GET' },
+      'Failed to fetch stats'
+    );
   },
 
   fetchDailySpend: async (
@@ -372,18 +319,12 @@ export const statsApi = {
   ): Promise<DailySpendResponse> => {
     const url = `${AUTH_URL}/stats/daily-spend?from=${from}&to=${to}&tz=${encodeURIComponent(getTzOffset())}`;
 
-    const response = await apiClient.request(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch daily spend');
-    }
-
-    return response.json();
+    return requestJson(
+      apiClient,
+      url,
+      { method: 'GET' },
+      'Failed to fetch daily spend'
+    );
   },
 };
 
@@ -413,16 +354,12 @@ async function fetchChart<T>(
   const tz = getTzOffset();
   const url = `${AUTH_URL}/stats?chart=${name}&tz=${encodeURIComponent(tz)}`;
 
-  const response = await apiClient.request(url, {
-    method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Chart fetch failed: ${name} (${response.status})`);
-  }
-
-  const json = await response.json();
+  const json = await requestJson<Record<string, unknown>>(
+    apiClient,
+    url,
+    { method: 'GET' },
+    `Chart fetch failed: ${name}`
+  );
   const result = json[CHART_RESPONSE_KEY[name]];
   if (result === undefined || result === null) {
     throw new Error(`Chart data missing in response: ${name}`);
@@ -452,14 +389,12 @@ async function requestProfile<T>(
   path: string,
   init: RequestInit = { method: 'GET' }
 ): Promise<T> {
-  const response = await apiClient.request(
+  return requestJson<T>(
+    apiClient,
     `${AUTH_URL}/financial-profile${path}`,
-    { ...init, headers: { 'Content-Type': 'application/json' } }
+    init,
+    'Financial profile request failed'
   );
-  if (!response.ok) {
-    throw new Error(`Financial profile request failed (${response.status})`);
-  }
-  return response.json();
 }
 
 const tzQuery = () => `?tz=${encodeURIComponent(getTzOffset())}`;
