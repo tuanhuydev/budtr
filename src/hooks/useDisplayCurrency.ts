@@ -12,8 +12,9 @@ const snapshot = () => getStorage().get('displayCurrency');
 
 /**
  * The user's display currency (default VND), persisted via the shell storage
- * service. Labels figures the API sums without a currency and seeds new
- * records; a record's own currency always wins over it.
+ * service. Sent as `currency` to the stats/chart endpoints (so server totals
+ * cover that currency only) and seeds new records; a record's own currency
+ * always wins over it.
  */
 export const useDisplayCurrency = (): [string, (code: string) => void] => {
   const stored = useSyncExternalStore(subscribe, snapshot, snapshot);

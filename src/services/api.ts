@@ -302,31 +302,50 @@ export const assetsApi = {
   },
 };
 
-export const statsApi = {
-  fetchStats: async (apiClient: ApiClient): Promise<StatsResponse> => {
-    const url = `${AUTH_URL}/transactions/stats`;
+/** Appends `currency` (upper-cased ISO code) to a query string when given. */
+const currencyParam = (currency?: string): string =>
+  currency ? `&currency=${encodeURIComponent(currency.toUpperCase())}` : '';
 
-    return requestJson(
+export const buildStatsUrl = (currency?: string): string =>
+  `${AUTH_URL}/transactions/stats${currency ? `?currency=${encodeURIComponent(currency.toUpperCase())}` : ''}`;
+
+export const buildDailySpendUrl = (
+  { from, to }: { from: string; to: string },
+  tz: string,
+  currency?: string
+): string =>
+  `${AUTH_URL}/stats/daily-spend?from=${from}&to=${to}&tz=${encodeURIComponent(tz)}${currencyParam(currency)}`;
+
+export const buildChartUrl = (
+  name: ChartName,
+  tz: string,
+  currency?: string
+): string =>
+  `${AUTH_URL}/stats?chart=${name}&tz=${encodeURIComponent(tz)}${currencyParam(currency)}`;
+
+export const statsApi = {
+  fetchStats: async (
+    apiClient: ApiClient,
+    currency?: string
+  ): Promise<StatsResponse> =>
+    requestJson(
       apiClient,
-      url,
+      buildStatsUrl(currency),
       { method: 'GET' },
       'Failed to fetch stats'
-    );
-  },
+    ),
 
   fetchDailySpend: async (
     apiClient: ApiClient,
-    { from, to }: { from: string; to: string }
-  ): Promise<DailySpendResponse> => {
-    const url = `${AUTH_URL}/stats/daily-spend?from=${from}&to=${to}&tz=${encodeURIComponent(getTzOffset())}`;
-
-    return requestJson(
+    { from, to }: { from: string; to: string },
+    currency?: string
+  ): Promise<DailySpendResponse> =>
+    requestJson(
       apiClient,
-      url,
+      buildDailySpendUrl({ from, to }, getTzOffset(), currency),
       { method: 'GET' },
       'Failed to fetch daily spend'
-    );
-  },
+    ),
 };
 
 function getTzOffset(): string {
@@ -350,10 +369,10 @@ const CHART_RESPONSE_KEY: Record<ChartName, string> = {
 
 async function fetchChart<T>(
   apiClient: ApiClient,
-  name: ChartName
+  name: ChartName,
+  currency?: string
 ): Promise<T> {
-  const tz = getTzOffset();
-  const url = `${AUTH_URL}/stats?chart=${name}&tz=${encodeURIComponent(tz)}`;
+  const url = buildChartUrl(name, getTzOffset(), currency);
 
   const json = await requestJson<Record<string, unknown>>(
     apiClient,
@@ -369,20 +388,28 @@ async function fetchChart<T>(
 }
 
 export const chartsApi = {
-  fetchBudgetVsActual: (apiClient: ApiClient) =>
-    fetchChart<BudgetVsActualChart>(apiClient, 'budget_vs_actual'),
+  fetchBudgetVsActual: (apiClient: ApiClient, currency?: string) =>
+    fetchChart<BudgetVsActualChart>(apiClient, 'budget_vs_actual', currency),
 
-  fetchSpendingTrends: (apiClient: ApiClient) =>
-    fetchChart<SpendingTrendsChart>(apiClient, 'spending_trends'),
+  fetchSpendingTrends: (apiClient: ApiClient, currency?: string) =>
+    fetchChart<SpendingTrendsChart>(apiClient, 'spending_trends', currency),
 
-  fetchCategoryBreakdown: (apiClient: ApiClient) =>
-    fetchChart<CategoryBreakdownChart>(apiClient, 'category_breakdown'),
+  fetchCategoryBreakdown: (apiClient: ApiClient, currency?: string) =>
+    fetchChart<CategoryBreakdownChart>(
+      apiClient,
+      'category_breakdown',
+      currency
+    ),
 
-  fetchMonthlyComparison: (apiClient: ApiClient) =>
-    fetchChart<MonthlyComparisonChart>(apiClient, 'monthly_comparison'),
+  fetchMonthlyComparison: (apiClient: ApiClient, currency?: string) =>
+    fetchChart<MonthlyComparisonChart>(
+      apiClient,
+      'monthly_comparison',
+      currency
+    ),
 
-  fetchSavingsProgress: (apiClient: ApiClient) =>
-    fetchChart<SavingsProgressChart>(apiClient, 'savings_progress'),
+  fetchSavingsProgress: (apiClient: ApiClient, currency?: string) =>
+    fetchChart<SavingsProgressChart>(apiClient, 'savings_progress', currency),
 };
 
 async function requestProfile<T>(

@@ -82,8 +82,8 @@ export const formatCompactAmount = (n: number): string => {
 };
 
 /**
- * 32500000, 'VND' -> '₫32,500,000'. The daily-spend endpoint sums without a
- * currency, so callers label it with the display currency.
+ * 32500000, 'VND' -> '₫32,500,000'. The daily-spend endpoint is queried
+ * with the display currency, so figures are labelled with it.
  */
 export const formatSpend = (
   n: number,
