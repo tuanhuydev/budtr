@@ -7,8 +7,7 @@ import {
   TransactionByDay,
   WeeklyComparisonItem,
 } from '../../services/api';
-import { ApiClient } from '../../types/shell';
-import { useShellService } from '../useShellService';
+import { useApiClient } from '../useShellService';
 
 export const STATS_QUERY_KEY = 'stats';
 
@@ -17,7 +16,7 @@ export type { TransactionByCategory, TransactionByDay, WeeklyComparisonItem };
 export type Stats = StatsResponse;
 
 export const useStats = () => {
-  const apiClient = useShellService<ApiClient>('apiClient');
+  const apiClient = useApiClient();
 
   return useQuery<Stats>({
     queryKey: [STATS_QUERY_KEY],

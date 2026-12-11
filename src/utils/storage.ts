@@ -22,6 +22,12 @@ export function initStorage(storageGrant: string | undefined): void {
   }
 }
 
+/** Drops the grant and cached handle (app unmount / grant change). */
+export function resetStorage(): void {
+  grant = undefined;
+  handle = undefined;
+}
+
 /** In-memory stand-in for an older shell without the storage service. */
 function memoryStorage(): AppStorage<BudtrPrefs> {
   let state = { ...DEFAULTS };

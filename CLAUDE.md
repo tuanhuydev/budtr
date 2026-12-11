@@ -15,7 +15,7 @@ pnpm format       # Prettier write
 pnpm format:check # Prettier check
 ```
 
-`pnpm test` runs Vitest over `src/**/*.test.ts` (pure logic only).
+`pnpm test` runs Vitest over `src/**/*.test.ts` (pure logic only; keep logic in plain `.ts` utils so it is testable).
 
 ## Environment
 
@@ -27,12 +27,12 @@ pnpm format:check # Prettier check
 
 ### Shell service injection
 
-The shell injects services at runtime via `window.__SHELL_SERVICES__` (a `ShellServiceRegistry`). Budtr consumes two services:
+The shell injects services at runtime via `window.__SHELL_SERVICES__` (a `ShellServiceRegistry`). Budtr consumes `apiClient` and `i18n` (plus `toast`, `storage`, `colorMode`):
 
 - **`apiClient`** (`ApiClient`) — authenticated HTTP client. All API calls go through `apiClient.request(url, options)`. Queries are disabled until `apiClient` is available (`enabled: !!apiClient`).
 - **`i18n`** — a shared `i18next` instance. Budtr registers its own `budtr` namespace into it on mount via `useI18n`.
 
-Use `useShellService<T>(serviceName)` to access any shell service. Never call `fetch` directly — always use `apiClient.request`.
+Use `useApiClient()` for the API client and `useShellService<T>(serviceName)` for other services (resolves synchronously when registered, otherwise retries ~5s, warns once per name). Standalone (no `window.__SHELL_SERVICES__`) renders a notice to open Budtr from the shell. Never call `fetch` directly — always use `apiClient.request`.
 
 ### Data layer
 
@@ -42,7 +42,7 @@ DataGrid pagination is **0-based** on the frontend but the API expects **1-based
 
 ### Auth / cache lifecycle
 
-`QueryProvider` (`src/components/providers/QueryProvider.tsx`) clears the entire query cache when the auth token changes between mounts, preventing data leakage between users on shared devices. `useLogoutListener` polls for token changes every second during a session.
+`QueryProvider` (`src/components/providers/QueryProvider.tsx`) clears the entire query cache when the auth token changes between mounts, preventing data leakage between users on shared devices. The check runs only on mount/unmount; there is no polling.
 
 ### Translations (i18n)
 
