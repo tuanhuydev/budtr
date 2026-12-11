@@ -21,6 +21,7 @@ import {
   useDeleteTransaction,
 } from '@/hooks/api/useTransactions';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { useShellService } from '@/hooks/useShellService';
 import type { ToastService } from '@/types/shell';
@@ -88,6 +89,7 @@ export const TransactionLanding = () => {
   const { data: assets = [], isLoading: assetsLoading } = useAssets();
   const { data: expenseAssets = [], isLoading: expenseAssetsLoading } =
     useAssets({ expensable: true });
+  const [displayCurrency] = useDisplayCurrency();
   const createTransactionMutation = useCreateTransaction();
   const updateTransactionMutation = useUpdateTransaction();
   const deleteTransactionMutation = useDeleteTransaction();
@@ -166,7 +168,7 @@ export const TransactionLanding = () => {
         type: data.type || '',
         category: data.category || '',
         amount: data.amount || 0,
-        currency: data.currency || 'VND',
+        currency: data.currency || displayCurrency,
         source: data.source,
         target: data.target,
         behavior: data.behavior,

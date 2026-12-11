@@ -11,13 +11,14 @@ import {
   moneyYAxis,
 } from '@/configs/chartTheme';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { fromMinor, sumMinor } from '@/shared/lib/money';
 import type {
   FinancialProfile,
   ProfileAnalysis,
   ProfileSuggestions,
 } from '@/types/financialProfile';
 
-import { fill, formatMoney } from '../utils/format';
+import { fill, formatMoney, PROFILE_CURRENCY } from '../utils/format';
 
 import { EditButton, Hint, Line } from './shared';
 
@@ -87,9 +88,15 @@ export const IncomeCard = ({
   const { t } = useBudtrTranslation();
   const drifted = (suggestions?.incomes ?? []).filter(suggestion => {
     if (suggestion.frequency !== 'monthly') return false;
-    const saved = profile.incomes
-      .filter(i => i.kind === suggestion.kind && i.frequency === 'monthly')
-      .reduce((sum, i) => sum + i.amount, 0);
+    const saved = fromMinor(
+      sumMinor(
+        profile.incomes
+          .filter(i => i.kind === suggestion.kind && i.frequency === 'monthly')
+          .map(i => i.amount),
+        PROFILE_CURRENCY
+      ),
+      PROFILE_CURRENCY
+    );
     return saved > 0 && Math.abs(suggestion.amount / saved - 1) > DRIFT;
   });
 

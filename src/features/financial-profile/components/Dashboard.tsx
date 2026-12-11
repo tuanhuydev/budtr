@@ -13,6 +13,7 @@ import type {
   ProfileSuggestions,
 } from '@/types/financialProfile';
 
+import { PROFILE_CURRENCY } from '../utils/format';
 import { summarizeAssets } from '../utils/netWorth';
 
 import { CashFlowCard, IncomeCard } from './CashFlowCards';
@@ -48,7 +49,14 @@ export const Dashboard = ({ profile, suggestions }: DashboardProps) => {
             <FreedomCard
               profile={profile}
               health={health}
-              netWorth={assets && summarizeAssets(assets).total}
+              netWorth={
+                assets &&
+                // The profile is VND-only, so is the net worth it is judged by.
+                (summarizeAssets(assets, PROFILE_CURRENCY).find(
+                  s => s.currency === PROFILE_CURRENCY
+                )?.total ??
+                  0)
+              }
               onEdit={() => setEditing('target')}
             />
           }

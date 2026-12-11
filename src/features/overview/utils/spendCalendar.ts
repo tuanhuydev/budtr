@@ -7,6 +7,8 @@ import {
   subMonths,
 } from 'date-fns';
 
+import { formatMoney } from '@/shared/lib/money';
+
 export type GridSlot = { day: number } | null;
 export type HeatThresholds = [number, number, number, number];
 
@@ -79,6 +81,12 @@ export const formatCompactAmount = (n: number): string => {
   return oneDecimal(n / 1e9, 'B');
 };
 
-/** 32500000 → '32,500,000 ₫'. */
-export const formatVnd = (n: number): string =>
-  `${n.toLocaleString('en-US')} ₫`;
+/**
+ * 32500000, 'VND' -> '₫32,500,000'. The daily-spend endpoint sums without a
+ * currency, so callers label it with the display currency.
+ */
+export const formatSpend = (
+  n: number,
+  currency: string,
+  locale?: string
+): string => formatMoney(n, currency, locale);

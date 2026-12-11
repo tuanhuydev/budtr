@@ -16,12 +16,13 @@ import { WidgetError } from '@/components/ui/WidgetError';
 import { getHeatPalette, HeatPalette } from '@/configs/heatPalette';
 import { tabularNums } from '@/configs/theme';
 import { useDailySpend } from '@/hooks/api/useDailySpend';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 import { fill } from '../../../financial-profile/utils/format';
 import {
   buildMonthGrid,
-  formatVnd,
+  formatSpend,
   heatLevel,
   heatThresholds,
   heatWindow,
@@ -49,6 +50,7 @@ interface SpendHeatmapProps {
 
 export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
   const { t, i18n } = useBudtrTranslation();
+  const [displayCurrency] = useDisplayCurrency();
   const theme = useTheme();
   const palette = getHeatPalette(theme.palette.mode);
   const lang = i18n?.language ?? 'en';
@@ -95,7 +97,7 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
   const last12 = t('overview.heatLast12');
   let summary = last12;
   if (data && total > 0) {
-    summary = `${last12} · ${formatVnd(total)} ${t('overview.spent').toLowerCase()}`;
+    summary = `${last12} · ${formatSpend(total, displayCurrency)} ${t('overview.spent').toLowerCase()}`;
   } else if (isEmpty) {
     summary = `${last12} · ${t('overview.noExpensesYet')}`;
   }
@@ -111,7 +113,7 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
           {t('overview.busiestDayLabel')}
         </Typography>
         <Typography variant='body1' sx={SummaryValueSx}>
-          {`${fmtDate(busiest.date)} · ${formatVnd(busiest.amount)}`}
+          {`${fmtDate(busiest.date)} · ${formatSpend(busiest.amount, displayCurrency)}`}
         </Typography>
       </Box>
     );
@@ -202,7 +204,7 @@ export const SpendHeatmap = ({ today }: SpendHeatmapProps) => {
                                     ...tabularNums,
                                   }}
                                 >
-                                  {formatVnd(amount)}
+                                  {formatSpend(amount, displayCurrency)}
                                 </Typography>
                                 <Typography
                                   variant='caption'

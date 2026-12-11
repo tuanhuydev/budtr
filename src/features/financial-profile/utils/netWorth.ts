@@ -1,3 +1,9 @@
+import {
+  DEFAULT_CURRENCY,
+  fromMinor,
+  normalizeCurrency,
+  toMinor,
+} from '@/shared/lib/money';
 import { Asset, AssetType } from '@/types/asset';
 import type {
   FinancialProfile,
@@ -21,25 +27,64 @@ export const PRESELECTED_FUND_TYPES = new Set<AssetType>([
 
 export type TypeShare = { type: AssetType; balance: number; share: number };
 
-export const summarizeAssets = (assets: Asset[]) => {
-  const total = assets.reduce((sum, a) => sum + a.currentBalance, 0);
-  const byType = new Map<AssetType, number>();
+export interface AssetCurrencySummary {
+  currency: string;
+  /** Exact total in minor units. */
+  totalMinor: number;
+  /** `totalMinor` in major units, for display. */
+  total: number;
+  shares: TypeShare[];
+}
+
+/**
+ * Totals and per-type shares of the assets, one entry per currency (largest
+ * first). Balances are added as integer minor units and never across
+ * currencies, so a share is only ever a share of its own currency.
+ */
+export const summarizeAssets = (
+  assets: Asset[],
+  fallbackCurrency: string = DEFAULT_CURRENCY
+): AssetCurrencySummary[] => {
+  const byCurrency = new Map<string, Map<AssetType, number>>();
   for (const asset of assets) {
-    byType.set(
+    const currency = normalizeCurrency(asset.currency, fallbackCurrency);
+    const types = byCurrency.get(currency) ?? new Map<AssetType, number>();
+    types.set(
       asset.type,
-      (byType.get(asset.type) ?? 0) + asset.currentBalance
+      (types.get(asset.type) ?? 0) + toMinor(asset.currentBalance, currency)
     );
+    byCurrency.set(currency, types);
   }
-  // Shares are of what is owned: a type in the red counts as 0, not negative.
-  const owned = [...byType.values()].reduce((s, b) => s + Math.max(b, 0), 0);
-  const shares: TypeShare[] = [...byType]
-    .map(([type, balance]) => ({
-      type,
-      balance,
-      share: owned > 0 ? Math.max(balance, 0) / owned : 0,
-    }))
-    .sort((a, b) => b.balance - a.balance);
-  return { total, shares };
+
+  return [...byCurrency]
+    .map(([currency, types]) => {
+      const totalMinor = [...types.values()].reduce((a, b) => a + b, 0);
+      // Shares are of what is owned: a type in the red counts as 0, not negative.
+      const ownedMinor = [...types.values()].reduce(
+        (sum, b) => sum + Math.max(b, 0),
+        0
+      );
+      const shares: TypeShare[] = [...types]
+        .map(([type, minor]) => ({
+          type,
+          minor,
+          balance: fromMinor(minor, currency),
+          share: ownedMinor > 0 ? Math.max(minor, 0) / ownedMinor : 0,
+        }))
+        .sort((a, b) => b.minor - a.minor)
+        .map(({ type, balance, share }) => ({ type, balance, share }));
+      return {
+        currency,
+        totalMinor,
+        total: fromMinor(totalMinor, currency),
+        shares,
+      };
+    })
+    .sort(
+      (a, b) =>
+        Math.abs(b.total) - Math.abs(a.total) ||
+        a.currency.localeCompare(b.currency)
+    );
 };
 
 /** "12.3%"; a sliver above zero reads "<0.1%" rather than "0.0%". */

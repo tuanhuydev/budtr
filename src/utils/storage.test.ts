@@ -12,6 +12,9 @@ describe('budtr storage wrapper', () => {
     expect(s.get('activeTab')).toBe(0);
     s.set('activeTab', 2);
     expect(s.get('activeTab')).toBe(2);
+    expect(s.get('displayCurrency')).toBe('VND');
+    s.set('displayCurrency', 'USD');
+    expect(s.get('displayCurrency')).toBe('USD');
   });
 
   it('uses the shell slice when a grant and service are present', async () => {
@@ -26,7 +29,10 @@ describe('budtr storage wrapper', () => {
       'budtr',
       'grant-1',
       expect.objectContaining({
-        schema: { activeTab: { type: 'int', min: 0, max: 2 } },
+        schema: {
+          activeTab: { type: 'int', min: 0, max: 2 },
+          displayCurrency: expect.objectContaining({ type: 'enum' }),
+        },
       })
     );
   });

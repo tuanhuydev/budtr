@@ -1,4 +1,5 @@
 import { getShellService } from '../hooks/useShellService';
+import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES } from '../shared/lib/money';
 import type { AppStorage, ShellStorageService } from '../types/shell';
 
 /**
@@ -7,9 +8,16 @@ import type { AppStorage, ShellStorageService } from '../types/shell';
  */
 export interface BudtrPrefs {
   activeTab: number;
+  /** Currency for figures the API sums without a currency, and new records. */
+  displayCurrency: string;
 }
 
-const DEFAULTS: BudtrPrefs = { activeTab: 0 };
+const DEFAULTS: BudtrPrefs = {
+  activeTab: 0,
+  displayCurrency: DEFAULT_CURRENCY,
+};
+
+let knownTabCount = 3;
 
 let grant: string | undefined;
 let handle: AppStorage<BudtrPrefs> | undefined;
@@ -63,13 +71,17 @@ function memoryStorage(): AppStorage<BudtrPrefs> {
   };
 }
 
-export function getStorage(tabCount: number): AppStorage<BudtrPrefs> {
+export function getStorage(tabCount = knownTabCount): AppStorage<BudtrPrefs> {
+  knownTabCount = tabCount;
   if (handle) return handle;
   const service = getShellService<ShellStorageService>('storage');
   handle =
     service && grant
       ? service.forApp<BudtrPrefs>('budtr', grant, {
-          schema: { activeTab: { type: 'int', min: 0, max: tabCount - 1 } },
+          schema: {
+            activeTab: { type: 'int', min: 0, max: tabCount - 1 },
+            displayCurrency: { type: 'enum', values: SUPPORTED_CURRENCIES },
+          },
           defaults: DEFAULTS,
         })
       : memoryStorage();

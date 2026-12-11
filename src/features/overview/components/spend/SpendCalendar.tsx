@@ -16,13 +16,14 @@ import { WidgetError } from '@/components/ui/WidgetError';
 import { getHeatPalette } from '@/configs/heatPalette';
 import { PHONE, TOUCH, tabularNums } from '@/configs/theme';
 import { useDailySpend } from '@/hooks/api/useDailySpend';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 
 import { fill } from '../../../financial-profile/utils/format';
 import {
   buildMonthGrid,
   formatCompactAmount,
-  formatVnd,
+  formatSpend,
   monthRange,
   toDayKey,
 } from '../../utils/spendCalendar';
@@ -43,6 +44,7 @@ interface SpendCalendarProps {
 
 export const SpendCalendar = ({ today }: SpendCalendarProps) => {
   const { t, i18n } = useBudtrTranslation();
+  const [displayCurrency] = useDisplayCurrency();
   const theme = useTheme();
   const palette = getHeatPalette(theme.palette.mode);
   const lang = i18n?.language ?? 'en';
@@ -116,7 +118,7 @@ export const SpendCalendar = ({ today }: SpendCalendarProps) => {
               {t('overview.monthTotal')}
             </Typography>
             <Typography variant='body1' sx={AmountSx}>
-              {isError ? '—' : formatVnd(total)}
+              {isError ? '—' : formatSpend(total, displayCurrency)}
             </Typography>
           </Box>
         )

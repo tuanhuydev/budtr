@@ -24,31 +24,40 @@ describe('formatChartValue', () => {
 });
 
 describe('formatTransactionAmount', () => {
-  it('income is positive green', () => {
-    const r = formatTransactionAmount(100, ExpenseType.INCOME, 'VND');
+  const fmt = (a: number, t: ExpenseType, c: string) =>
+    formatTransactionAmount(a, t, c, 'en-US');
+
+  it('income is positive green, in its own currency', () => {
+    const r = fmt(100, ExpenseType.INCOME, 'VND');
     expect(r.sign).toBe('+');
     expect(r.color).toBe('success.main');
-    expect(r.displayText).toBe(`+${(100).toLocaleString()} VND`);
+    expect(r.displayText).toBe('+₫100');
   });
 
-  it('expense is negative red, no currency suffix when omitted', () => {
-    const r = formatTransactionAmount(100, ExpenseType.EXPENSE);
+  it('expense is negative red', () => {
+    const r = fmt(100, ExpenseType.EXPENSE, 'USD');
     expect(r.sign).toBe('-');
     expect(r.color).toBe('error.main');
-    expect(r.displayText).toBe(`-${(100).toLocaleString()}`);
+    expect(r.displayText).toBe('-$100.00');
+  });
+
+  it('does not label a USD amount as VND', () => {
+    expect(fmt(12.5, ExpenseType.EXPENSE, 'USD').displayText).not.toContain(
+      '₫'
+    );
+    expect(fmt(1250000, ExpenseType.EXPENSE, 'VND').displayText).toBe(
+      '-₫1,250,000'
+    );
   });
 
   it('transfer has no sign and secondary colour', () => {
-    const r = formatTransactionAmount(100, ExpenseType.TRANSFER, 'USD');
+    const r = fmt(100, ExpenseType.TRANSFER, 'USD');
     expect(r.sign).toBe('');
     expect(r.color).toBe('text.secondary');
   });
 
   it('falls back to 0 for a missing amount', () => {
-    const r = formatTransactionAmount(
-      undefined as unknown as number,
-      ExpenseType.EXPENSE
-    );
-    expect(r.displayText).toBe('-0');
+    const r = fmt(undefined as unknown as number, ExpenseType.EXPENSE, 'VND');
+    expect(r.displayText).toBe('-₫0');
   });
 });

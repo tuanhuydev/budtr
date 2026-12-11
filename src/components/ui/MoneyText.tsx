@@ -1,6 +1,7 @@
 import { Typography, TypographyProps } from '@mui/material';
 
 import { tabularNums } from '@/configs/theme';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { ExpenseType } from '@/types/common';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
 
@@ -23,15 +24,21 @@ export const MoneyText = ({
   currency,
   sx,
   ...rest
-}: MoneyTextProps) => (
-  <Typography
-    variant='body1'
-    {...rest}
-    sx={[
-      { fontWeight: 600, color: colorFor(type), ...tabularNums },
-      ...(Array.isArray(sx) ? sx : [sx]),
-    ]}
-  >
-    {formatTransactionAmount(amount || 0, type, currency).displayText}
-  </Typography>
-);
+}: MoneyTextProps) => {
+  const [displayCurrency] = useDisplayCurrency();
+  return (
+    <Typography
+      variant='body1'
+      {...rest}
+      sx={[
+        { fontWeight: 600, color: colorFor(type), ...tabularNums },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
+      {
+        formatTransactionAmount(amount || 0, type, currency || displayCurrency)
+          .displayText
+      }
+    </Typography>
+  );
+};

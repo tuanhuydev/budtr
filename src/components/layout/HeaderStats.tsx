@@ -12,10 +12,13 @@ import {
 import { ReactNode, useState } from 'react';
 
 import { tabularNums } from '@/configs/theme';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { PeriodSummary } from '@/hooks/usePeriodSummary';
+import { formatMoney } from '@/shared/lib/money';
 import { visuallyHidden } from '@/utils/visuallyHidden';
 
+import { DisplayCurrencySelect } from './DisplayCurrencySelect';
 import { PeriodMenu } from './PeriodMenu';
 import { PeriodPills, PeriodPillsProps } from './PeriodPills';
 
@@ -58,6 +61,16 @@ const Value = ({
     </Box>
   );
 
+const Stack = ({ lines }: { lines: string[] }) => (
+  <>
+    {lines.map(line => (
+      <Box key={line} component='span' sx={{ display: 'block' }}>
+        {line}
+      </Box>
+    ))}
+  </>
+);
+
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <Box sx={RowSx}>
     <Muted>{label}</Muted>
@@ -73,39 +86,60 @@ export const HeaderStats = ({
   ...periodProps
 }: HeaderStatsProps) => {
   const { t } = useBudtrTranslation();
+  const [displayCurrency] = useDisplayCurrency();
   const phone = useMediaQuery('(max-width: 599.95px)');
   const [anchor, setAnchor] = useState<null | HTMLElement>(null);
   const close = () => setAnchor(null);
 
-  const fixed = summary?.fixedShare ?? null;
-  const top = summary?.topCategory ?? null;
+  // One entry per currency: amounts in different currencies are never added.
+  const entries = summary?.byCurrency ?? [];
+  const multi = entries.length > 1;
+  const tag = (code: string, text: string) =>
+    multi ? `${code} ${text}` : text;
+  const spentLines = entries.length
+    ? entries.map(c => formatMoney(c.spent, c.currency))
+    : [formatMoney(0, displayCurrency)];
+  const fixedLines = entries.map(c =>
+    tag(c.currency, `${c.fixedShare}% / ${100 - c.fixedShare}%`)
+  );
+  const fixedShortLines = entries.map(c => tag(c.currency, `${c.fixedShare}%`));
+  const topLines = entries.map(c =>
+    tag(c.currency, t(`categories.${c.topCategory.category}`))
+  );
+  const topShareLines = entries.map(c => `${c.topCategory.share.toFixed(1)}%`);
   const rateNegative = savingsRate !== undefined && savingsRate < 0;
 
-  const spent = summary ? (
-    <>
-      {summary.spent.toLocaleString()} <Muted>{summary.currency}</Muted>
-    </>
-  ) : (
-    DASH
-  );
+  const spent = summary ? spentLines.join(' · ') : DASH;
   const rate = savingsRate !== undefined ? `${savingsRate.toFixed(1)}%` : DASH;
-  const category = top ? t(`categories.${top.category}`) : DASH;
+  const dashIfEmpty = (lines: string[], sep = ' · ') =>
+    lines.length ? lines.join(sep) : DASH;
 
   const details = (
     <Box sx={PanelSx}>
       <PeriodPills {...periodProps} />
       <Row label={t('overview.spent')}>
-        <Value loading={loading}>{spent}</Value>
+        <Value loading={loading}>
+          <Stack lines={summary ? spentLines : [DASH]} />
+        </Value>
       </Row>
       <Row label={t('overview.fixedVariable')}>
         <Value loading={loading}>
-          {fixed === null ? DASH : `${fixed}% / ${100 - fixed}%`}
+          <Stack lines={fixedLines.length ? fixedLines : [DASH]} />
         </Value>
       </Row>
       <Row label={t('overview.topCategory')}>
         <Value loading={loading}>
-          {category} {top && <Muted>{top.share.toFixed(1)}%</Muted>}
+          <Stack
+            lines={
+              topLines.length
+                ? topLines.map((line, i) => `${line} ${topShareLines[i]}`)
+                : [DASH]
+            }
+          />
         </Value>
+      </Row>
+      <Row label={t('overview.displayCurrency')}>
+        <DisplayCurrencySelect />
       </Row>
       <Box sx={SavingsRowSx}>
         <Row
@@ -133,11 +167,11 @@ export const HeaderStats = ({
         </Box>
         <Box sx={WideOnlySx}>
           <Muted>{t('overview.fixedLabel')}</Muted>
-          <Value loading={loading}>{fixed === null ? DASH : `${fixed}%`}</Value>
+          <Value loading={loading}>{dashIfEmpty(fixedShortLines)}</Value>
         </Box>
         <Box sx={WideOnlySx}>
           <Muted>{t('overview.top')}</Muted>
-          <Value loading={loading}>{category}</Value>
+          <Value loading={loading}>{dashIfEmpty(topLines)}</Value>
         </Box>
         <Box sx={DividerSx} />
         <Box sx={SavingsSx} title={t('insights.projected')}>
@@ -145,6 +179,9 @@ export const HeaderStats = ({
           <Value loading={savingsLoading} error={rateNegative}>
             {rate}
           </Value>
+        </Box>
+        <Box sx={WideOnlySx}>
+          <DisplayCurrencySelect />
         </Box>
         <Box sx={MoreSx}>
           <IconButton

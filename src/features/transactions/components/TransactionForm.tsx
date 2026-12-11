@@ -18,16 +18,17 @@ import { FormSelect } from '@/components/form/FormSelect';
 import { FormTextField } from '@/components/form/FormTextField';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { PHONE } from '@/configs/theme';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { normalizeCurrency } from '@/shared/lib/money';
 import type { Asset } from '@/types/asset';
 import { ExpenseBehavior } from '@/types/common';
 import { Transaction, ExpenseCategory, ExpenseType } from '@/types/transaction';
 import { getSourceOptions, isIneligibleSource } from '@/utils/assetOptions';
 import { fromDateInput, toDateInput } from '@/utils/formDate';
 
-const DEFAULT_CURRENCY = 'VND';
-
-const assetCurrency = (asset?: Asset) => asset?.currency ?? DEFAULT_CURRENCY;
+const assetCurrency = (asset: Asset | undefined, fallback: string) =>
+  normalizeCurrency(asset?.currency, fallback);
 
 const buildSchema = (msgs: {
   amountRequired: string;
@@ -135,6 +136,7 @@ export const TransactionForm = ({
   onCancel,
 }: TransactionFormProps) => {
   const { t } = useBudtrTranslation();
+  const [displayCurrency] = useDisplayCurrency();
 
   const schema = useMemo(
     () =>
@@ -163,6 +165,11 @@ export const TransactionForm = ({
   });
   const isTransfer = type === ExpenseType.TRANSFER;
   const sourceAsset = assets.find(asset => asset.id === source);
+  // The record is in its source asset's currency; without one, keep what an
+  // edited record already has, else the display currency.
+  const currency = sourceAsset
+    ? assetCurrency(sourceAsset, displayCurrency)
+    : normalizeCurrency(transaction?.currency, displayCurrency);
 
   // Without conversion, money can only move between assets of one currency.
   const targetOptions = useMemo(
@@ -170,9 +177,9 @@ export const TransactionForm = ({
       assets.filter(
         asset =>
           asset.id !== source &&
-          (!sourceAsset || assetCurrency(asset) === assetCurrency(sourceAsset))
+          (!sourceAsset || assetCurrency(asset, displayCurrency) === currency)
       ),
-    [assets, source, sourceAsset]
+    [assets, source, sourceAsset, currency, displayCurrency]
   );
 
   // Picking a different source can make the chosen target ineligible.
@@ -217,7 +224,7 @@ export const TransactionForm = ({
         source: values.source,
         target: values.target,
         description: values.description,
-        currency: assetCurrency(sourceAsset),
+        currency,
         createdAt,
       };
     }
@@ -229,7 +236,7 @@ export const TransactionForm = ({
       behavior: values.behavior,
       source: values.source || undefined,
       description: values.description,
-      currency: 'VND',
+      currency,
       createdAt,
     };
   };
@@ -337,6 +344,7 @@ export const TransactionForm = ({
           id='amount-field'
           name='amount'
           control={control}
+          currency={currency}
           fullWidth
         />
       </FormField>
@@ -362,7 +370,7 @@ export const TransactionForm = ({
                 </MenuItem>
                 {assets.map(asset => (
                   <MenuItem key={asset.id} value={asset.id}>
-                    {asset.name} ({assetCurrency(asset)})
+                    {asset.name} ({assetCurrency(asset, displayCurrency)})
                   </MenuItem>
                 ))}
               </FormSelect>
@@ -388,7 +396,7 @@ export const TransactionForm = ({
                 </MenuItem>
                 {targetOptions.map(asset => (
                   <MenuItem key={asset.id} value={asset.id}>
-                    {asset.name} ({assetCurrency(asset)})
+                    {asset.name} ({assetCurrency(asset, displayCurrency)})
                   </MenuItem>
                 ))}
               </FormSelect>

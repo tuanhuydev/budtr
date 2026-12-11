@@ -16,13 +16,8 @@ const tx = (
 });
 
 describe('computePeriodSummary', () => {
-  it('returns empty summary with no expenses', () => {
-    expect(computePeriodSummary([])).toEqual({
-      spent: 0,
-      currency: 'VND',
-      fixedShare: null,
-      topCategory: null,
-    });
+  it('returns an empty summary with no expenses', () => {
+    expect(computePeriodSummary([])).toEqual({ byCurrency: [] });
   });
 
   it('ignores income and transfers', () => {
@@ -30,12 +25,11 @@ describe('computePeriodSummary', () => {
       tx({ type: ExpenseType.INCOME, amount: 999 }),
       tx({ type: ExpenseType.TRANSFER, amount: 999 }),
     ]);
-    expect(r.spent).toBe(0);
-    expect(r.topCategory).toBeNull();
+    expect(r.byCurrency).toEqual([]);
   });
 
   it('sums spent, fixed share and top category', () => {
-    const r = computePeriodSummary([
+    const [vnd] = computePeriodSummary([
       tx({ amount: 300, category: 'FOOD' as ExpenseCategory }),
       tx({
         amount: 100,
@@ -46,20 +40,57 @@ describe('computePeriodSummary', () => {
         amount: 100,
         category: 'RENT' as ExpenseCategory,
         behavior: ExpenseBehavior.VARIABLE,
+      }),
+    ]).byCurrency;
+    expect(vnd.currency).toBe('VND');
+    expect(vnd.spent).toBe(500);
+    expect(vnd.fixedShare).toBe(60);
+    expect(vnd.topCategory.category).toBe('FOOD');
+    expect(vnd.topCategory.share).toBeCloseTo(80);
+  });
+
+  it('keeps currencies apart instead of adding them', () => {
+    const { byCurrency } = computePeriodSummary([
+      tx({ amount: 500000, category: 'FOOD' as ExpenseCategory }),
+      tx({
+        amount: 10.1,
         currency: 'USD',
+        category: 'RENT' as ExpenseCategory,
+        behavior: ExpenseBehavior.VARIABLE,
+      }),
+      tx({
+        amount: 20.2,
+        currency: 'USD',
+        category: 'RENT' as ExpenseCategory,
+        behavior: ExpenseBehavior.VARIABLE,
       }),
     ]);
-    expect(r.spent).toBe(500);
-    expect(r.fixedShare).toBe(60);
-    expect(r.topCategory?.category).toBe('FOOD');
-    expect(r.topCategory?.share).toBeCloseTo(80);
-    expect(r.currency).toBe('VND');
+    expect(byCurrency.map(c => c.currency)).toEqual(['VND', 'USD']);
+    expect(byCurrency[0].spent).toBe(500000);
+    expect(byCurrency[0].fixedShare).toBe(100);
+    expect(byCurrency[1].spentMinor).toBe(3030);
+    expect(byCurrency[1].spent).toBe(30.3);
+    expect(byCurrency[1].fixedShare).toBe(0);
+    expect(byCurrency[1].topCategory).toEqual({ category: 'RENT', share: 100 });
+  });
+
+  it('sums cents exactly (0.1 + 0.2)', () => {
+    const [usd] = computePeriodSummary([
+      tx({ amount: 0.1, currency: 'USD' }),
+      tx({ amount: 0.2, currency: 'USD' }),
+    ]).byCurrency;
+    expect(usd.spent).toBe(0.3);
+  });
+
+  it('uses the fallback currency for a record without one', () => {
+    const { byCurrency } = computePeriodSummary([tx({ currency: '' })], 'EUR');
+    expect(byCurrency[0].currency).toBe('EUR');
   });
 
   it('buckets a missing category as OTHER', () => {
-    const r = computePeriodSummary([
+    const [r] = computePeriodSummary([
       tx({ category: '' as unknown as ExpenseCategory }),
-    ]);
-    expect(r.topCategory?.category).toBe('OTHER');
+    ]).byCurrency;
+    expect(r.topCategory.category).toBe('OTHER');
   });
 });

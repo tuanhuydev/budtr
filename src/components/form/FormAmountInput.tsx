@@ -13,6 +13,8 @@ type FormAmountInputProps<T extends FieldValues> = Omit<
   TextFieldProps,
   'name' | 'value' | 'onChange' | 'onBlur'
 > & {
+  /** ISO code; decimals follow its minor unit. */
+  currency?: string;
   name: Path<T>;
   control: Control<T>;
   rules?: RegisterOptions<T, Path<T>>;

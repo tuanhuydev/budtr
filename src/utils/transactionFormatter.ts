@@ -1,3 +1,4 @@
+import { formatMoney } from '@/shared/lib/money';
 import { ExpenseType } from '@/types/common';
 
 export interface FormattedAmount {
@@ -21,10 +22,12 @@ export const formatChartValue = (value: number): string => {
   return value.toFixed(0);
 };
 
+/** Signed amount in the record's own currency (never a hard-coded one). */
 export const formatTransactionAmount = (
   amount: number,
   type: ExpenseType,
-  currency?: string
+  currency: string,
+  locale?: string
 ): FormattedAmount => {
   // A transfer only moves money between assets, so it is neither a gain nor a loss.
   const isTransfer = type === ExpenseType.TRANSFER;
@@ -35,9 +38,7 @@ export const formatTransactionAmount = (
     : isIncome
       ? 'success.main'
       : 'error.main';
-  const displayText = currency
-    ? `${sign}${amount?.toLocaleString() || 0} ${currency}`
-    : `${sign}${amount?.toLocaleString() || 0}`;
+  const displayText = `${sign}${formatMoney(Math.abs(amount || 0), currency, locale)}`;
 
   return { displayText, color, sign };
 };

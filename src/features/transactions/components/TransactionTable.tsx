@@ -5,6 +5,7 @@ import { viVN } from '@mui/x-data-grid/locales';
 import { useMemo } from 'react';
 
 import { EmptyState } from '@/components/ui/EmptyState';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { Transaction } from '@/types/transaction';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
@@ -31,6 +32,7 @@ export const TransactionTable = ({
 }: TransactionTableProps) => {
   const { t, i18n } = useBudtrTranslation();
   const language = i18n?.language ?? 'en';
+  const [displayCurrency] = useDisplayCurrency();
 
   const columns = useMemo<GridColDef[]>(
     () => [
@@ -43,7 +45,7 @@ export const TransactionTable = ({
           const { displayText, color } = formatTransactionAmount(
             params.row.amount,
             params.row.type,
-            params.row.currency
+            params.row.currency || displayCurrency
           );
           return (
             <Typography variant='body2' sx={{ ...amountCellSx, color }}>
@@ -99,7 +101,7 @@ export const TransactionTable = ({
         ),
       },
     ],
-    [t, language, onMenuClick]
+    [t, language, onMenuClick, displayCurrency]
   );
 
   return (

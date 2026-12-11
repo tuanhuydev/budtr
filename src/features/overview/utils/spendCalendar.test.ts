@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   buildMonthGrid,
   formatCompactAmount,
-  formatVnd,
+  formatSpend,
   heatLevel,
   heatThresholds,
   heatWindow,
@@ -109,7 +109,8 @@ describe('formatters', () => {
     expect(formatCompactAmount(2500000000)).toBe('2.5B');
   });
 
-  it('formatVnd', () => {
-    expect(formatVnd(32500000)).toBe('32,500,000 ₫');
+  it('formatSpend uses the given currency', () => {
+    expect(formatSpend(32500000, 'VND', 'en-US')).toBe('₫32,500,000');
+    expect(formatSpend(1234.5, 'USD', 'en-US')).toBe('$1,234.50');
   });
 });

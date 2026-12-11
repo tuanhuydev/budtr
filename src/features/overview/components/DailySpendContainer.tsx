@@ -25,7 +25,9 @@ import {
   useCreateTransaction,
   useTransactionSuggestions,
 } from '@/hooks/api/useTransactions';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { normalizeCurrency } from '@/shared/lib/money';
 import { Asset } from '@/types/asset';
 import {
   DropdownOption,
@@ -40,7 +42,8 @@ const DEFAULT_FORM_VALUES: CreateTransactionDTO = {
   type: ExpenseType.EXPENSE,
   category: ExpenseCategory.FOOD,
   amount: 0,
-  currency: 'VND',
+  // Replaced on save by the source asset's currency (or the display one).
+  currency: '',
   source: '',
   behavior: ExpenseBehavior.FIXED,
 };
@@ -60,12 +63,17 @@ export const DailySpendContainer = ({
 }: DailySpendContainerProps) => {
   const { t } = useBudtrTranslation();
   const createTransactionMutation = useCreateTransaction();
+  const [displayCurrency] = useDisplayCurrency();
 
   const [formData, setFormData] =
     useState<CreateTransactionDTO>(DEFAULT_FORM_VALUES);
   const [debouncedAmount, setDebouncedAmount] = useState(0);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
 
+  const currency = normalizeCurrency(
+    assets.find(asset => asset.id === formData.source)?.currency,
+    displayCurrency
+  );
   const sourceOptions = getSourceOptions(formData.type, assets, expenseAssets);
   const sourceIneligible = isIneligibleSource(
     formData.source,
@@ -129,6 +137,7 @@ export const DailySpendContainer = ({
     try {
       await createTransactionMutation.mutateAsync({
         ...formData,
+        currency,
         description: formData.description?.trim() || undefined,
       });
       setFormData(DEFAULT_FORM_VALUES);
@@ -258,6 +267,7 @@ export const DailySpendContainer = ({
                 <Box sx={AmountRowSx}>
                   <AmountInput
                     value={formData.amount}
+                    currency={currency}
                     onChange={handleAmountChange}
                     sx={{ flex: 1 }}
                   />
@@ -304,7 +314,7 @@ export const DailySpendContainer = ({
                               variant='body2'
                               amount={debouncedAmount}
                               type={formData.type}
-                              currency={formData.currency}
+                              currency={currency}
                               sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
                             />
                           </ListItemButton>
@@ -337,7 +347,7 @@ export const DailySpendContainer = ({
                     <MoneyText
                       amount={transaction.amount || 0}
                       type={transaction.type}
-                      currency={transaction.currency || 'VND'}
+                      currency={transaction.currency}
                     />
                   </Box>
                 ))}

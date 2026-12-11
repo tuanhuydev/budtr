@@ -7,12 +7,13 @@ import { WidgetCard } from '@/components/ui/WidgetCard';
 import { CHART_HEIGHT, fullAmount } from '@/configs/chartTheme';
 import { tabularNums } from '@/configs/theme';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { fromMinor, sumMinor } from '@/shared/lib/money';
 import type {
   FinancialProfile,
   ProfileAnalysis,
 } from '@/types/financialProfile';
 
-import { formatMoney } from '../utils/format';
+import { formatMoney, PROFILE_CURRENCY } from '../utils/format';
 
 import { EditButton, Hint, Line } from './shared';
 
@@ -107,9 +108,15 @@ export const SpendingSplitCard = ({
     id: kind,
     label: t(`profile.spendingKind.${kind}`),
     color,
-    value: profile.plannedSpending
-      .filter(line => line.kind === kind)
-      .reduce((sum, line) => sum + line.monthlyAmount, 0),
+    value: fromMinor(
+      sumMinor(
+        profile.plannedSpending
+          .filter(line => line.kind === kind)
+          .map(line => line.monthlyAmount),
+        PROFILE_CURRENCY
+      ),
+      PROFILE_CURRENCY
+    ),
   }));
   const total = data.reduce((sum, item) => sum + item.value, 0);
 

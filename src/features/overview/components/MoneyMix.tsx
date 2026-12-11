@@ -8,12 +8,11 @@ import { WidgetCard } from '@/components/ui/WidgetCard';
 import { tabularNums } from '@/configs/theme';
 import { useTransactions } from '@/hooks/api/useTransactions';
 import { useCategoryColor } from '@/hooks/useCategoryColor';
-import { ExpenseType } from '@/types/transaction';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
+import { fromMinor, formatMoney } from '@/shared/lib/money';
 import { Period, getPeriodRange } from '@/utils/period';
-import {
-  formatChartValue,
-  formatTransactionAmount,
-} from '@/utils/transactionFormatter';
+import { formatChartValue } from '@/utils/transactionFormatter';
+import { summarizeByCurrency } from '@/utils/transactionTotals';
 
 import { useBudtrTranslation } from '../../../hooks/useI18n';
 
@@ -50,32 +49,38 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
     endDate: end,
   });
 
-  const chartData = useMemo(() => {
-    const expenses =
-      transactionsData?.transactions.filter(
-        tx => tx.type === ExpenseType.EXPENSE
-      ) ?? [];
-    const totals = expenses.reduce(
-      (acc, tx) => {
-        acc[tx.category] = (acc[tx.category] ?? 0) + tx.amount;
-        return acc;
-      },
-      {} as Record<string, number>
-    );
-    return Object.entries(totals).map(([category, value]) => ({
-      id: category,
-      label: category ? t(`categories.${category}`) : t('categories.OTHER'),
-      value,
-      color: categoryColor(category),
-    }));
-  }, [transactionsData, t]);
+  const [displayCurrency] = useDisplayCurrency();
+  const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
 
-  const total = useMemo(
-    () => chartData.reduce((sum, item) => sum + item.value, 0),
-    [chartData]
+  // Currencies are never added together: one donut per currency.
+  const groups = useMemo(
+    () =>
+      summarizeByCurrency(
+        transactionsData?.transactions ?? [],
+        displayCurrency
+      ).filter(group => group.expenseMinor > 0),
+    [transactionsData, displayCurrency]
+  );
+  const group = groups.find(g => g.currency === chosenCurrency) ?? groups[0];
+  const currency = group?.currency ?? displayCurrency;
+
+  const chartData = useMemo(
+    () =>
+      (group?.categories ?? []).map(item => ({
+        id: item.category,
+        label: item.category
+          ? t(`categories.${item.category}`)
+          : t('categories.OTHER'),
+        value: item.amount,
+        minor: item.minor,
+        color: categoryColor(item.category),
+      })),
+    [group, t]
   );
 
-  const fullTotal = total.toLocaleString();
+  const totalMinor = group?.expenseMinor ?? 0;
+  const total = fromMinor(totalMinor, currency);
+  const fullTotal = formatMoney(total, currency);
   const shortTotal =
     fullTotal.length > MAX_TOTAL_CHARS ? formatChartValue(total) : fullTotal;
 
@@ -89,7 +94,7 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
 
   const legendItems = chartData.map(item => ({
     id: item.id,
-    label: `${item.label} ${total ? ((item.value / total) * 100).toFixed(1) : 0}%`,
+    label: `${item.label} ${totalMinor ? ((item.minor / totalMinor) * 100).toFixed(1) : 0}%`,
     color: item.color,
   }));
 
@@ -148,9 +153,7 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
                 outerRadius: 84,
                 paddingAngle: 2,
                 cornerRadius: 3,
-                valueFormatter: item =>
-                  formatTransactionAmount(item.value, ExpenseType.EXPENSE)
-                    .displayText,
+                valueFormatter: item => formatMoney(item.value, currency),
               },
             ]}
             width={180}
@@ -167,12 +170,35 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
           </Box>
         </Box>
         <ChartLegend items={legendItems} centered />
+        {groups.length > 1 && (
+          <Box sx={CurrencyRowSx} role='group'>
+            {groups.map(g => (
+              <Chip
+                key={g.currency}
+                component='button'
+                size='small'
+                clickable
+                aria-pressed={g.currency === currency}
+                label={g.currency}
+                variant={g.currency === currency ? 'filled' : 'outlined'}
+                color={g.currency === currency ? 'primary' : 'default'}
+                onClick={() => setChosenCurrency(g.currency)}
+              />
+            ))}
+          </Box>
+        )}
       </Box>
     </WidgetCard>
   );
 };
 
 // Styles
+const CurrencyRowSx: SxProps = {
+  display: 'flex',
+  gap: 0.5,
+  mt: 1,
+};
+
 const ChartContainerSx: SxProps = {
   display: 'flex',
   flexDirection: 'column',

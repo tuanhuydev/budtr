@@ -120,6 +120,7 @@ export interface CreateAssetParams {
   name: string;
   type: string;
   currentBalance: number;
+  currency?: string;
   expensable?: boolean;
 }
 
