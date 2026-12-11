@@ -117,7 +117,7 @@ export const AssetForm = ({
     [t, legacyGroup]
   );
 
-  const { control, handleSubmit, reset, setValue } = useForm<AssetFormValues>({
+  const { control, handleSubmit, setValue } = useForm<AssetFormValues>({
     resolver: zodResolver(schema),
     defaultValues: getDefaultValues(asset, displayCurrency),
   });
@@ -133,11 +133,6 @@ export const AssetForm = ({
   );
   const type = joinAssetType(group, subType);
   const subTypes = ASSET_SUBTYPES[group as AssetGroup] ?? [];
-
-  useEffect(() => {
-    expensableTouched.current = false;
-    reset(getDefaultValues(asset, displayCurrency));
-  }, [asset, reset]);
 
   useEffect(() => {
     if (!asset && !expensableTouched.current) {

@@ -59,7 +59,7 @@ const MonthlyComparisonInner = () => {
       });
     }
     return { series: built, xLabels: data.months };
-  }, [data, t]);
+  }, [data, t, categoryColor]);
 
   return (
     <WidgetCard

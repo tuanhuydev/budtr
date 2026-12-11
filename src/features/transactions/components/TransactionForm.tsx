@@ -204,10 +204,6 @@ export const TransactionForm = ({
     }
   }, [isTransfer, source, assets, sourceOptions, setValue]);
 
-  useEffect(() => {
-    reset(getDefaultValues(transaction));
-  }, [transaction, reset]);
-
   const buildPayload = (
     values: TransactionFormValues
   ): Partial<Transaction> => {

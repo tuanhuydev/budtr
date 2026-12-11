@@ -1,6 +1,6 @@
 import { Box, Chip, Popover, SxProps, Typography } from '@mui/material';
 import { PieChart } from '@mui/x-charts/PieChart';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { DateRangePicker, DateRange } from '@/components/DateRangePicker';
 import { ChartLegend } from '@/components/ui/ChartLegend';
@@ -53,30 +53,22 @@ export const MoneyMix = ({ today }: MoneyMixProps) => {
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
 
   // Currencies are never added together: one donut per currency.
-  const groups = useMemo(
-    () =>
-      summarizeByCurrency(
-        transactionsData?.transactions ?? [],
-        displayCurrency
-      ).filter(group => group.expenseMinor > 0),
-    [transactionsData, displayCurrency]
-  );
+  const groups = summarizeByCurrency(
+    transactionsData?.transactions ?? [],
+    displayCurrency
+  ).filter(group => group.expenseMinor > 0);
   const group = groups.find(g => g.currency === chosenCurrency) ?? groups[0];
   const currency = group?.currency ?? displayCurrency;
 
-  const chartData = useMemo(
-    () =>
-      (group?.categories ?? []).map(item => ({
-        id: item.category,
-        label: item.category
-          ? t(`categories.${item.category}`)
-          : t('categories.OTHER'),
-        value: item.amount,
-        minor: item.minor,
-        color: categoryColor(item.category),
-      })),
-    [group, t]
-  );
+  const chartData = (group?.categories ?? []).map(item => ({
+    id: item.category,
+    label: item.category
+      ? t(`categories.${item.category}`)
+      : t('categories.OTHER'),
+    value: item.amount,
+    minor: item.minor,
+    color: categoryColor(item.category),
+  }));
 
   const totalMinor = group?.expenseMinor ?? 0;
   const total = fromMinor(totalMinor, currency);

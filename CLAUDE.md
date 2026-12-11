@@ -52,6 +52,10 @@ Translations are **not** loaded from external files — they are hardcoded in `s
 
 `src/features/financial-profile/`: onboarding until a profile exists, then a dashboard of cards with per-section edit dialogs. Derived figures come from the API (`financialProfileApi`) and are not recomputed here. One zod schema covers the whole profile (`utils/formValues.ts`); a dialog shows one section but saves all of it. Suggestions are applied only on the user's click. Transaction and asset mutations invalidate `FINANCIAL_PROFILE_QUERY_KEY`.
 
+### React Compiler
+
+Enabled in `rsbuild.config.ts` (`@rsbuild/plugin-babel` + `babel-plugin-react-compiler`, React 19). `eslint-plugin-react-hooks` v7 `recommended` flags compiler-incompatible code (refs in render, setState in effects, ...). Prefer deriving values / adjusting state during render / `key` resets over effects. Components with `try/catch` in handlers (`finally`, or conditionals inside `try`) are skipped by the compiler automatically.
+
 ### UI conventions
 
 - **MUI v7** with Emotion for all UI. Theme customization in `src/configs/theme.ts`.
