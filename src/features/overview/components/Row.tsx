@@ -3,7 +3,8 @@ import { ReactNode } from 'react';
 
 interface RowProps {
   left: ReactNode;
-  right: ReactNode;
+  /** Without it, `left` fills the whole row. */
+  right?: ReactNode;
 }
 
 interface Row3Props {
@@ -16,9 +17,11 @@ interface Row3Props {
 export const Row = ({ left, right }: RowProps) => (
   <Box sx={RowSx}>
     <Box sx={{ ...CellSx, flex: { xs: '7 1 520px', xl: '7 1 0' } }}>{left}</Box>
-    <Box sx={{ ...CellSx, flex: { xs: '5 1 340px', xl: '5 1 0' } }}>
-      {right}
-    </Box>
+    {right ? (
+      <Box sx={{ ...CellSx, flex: { xs: '5 1 340px', xl: '5 1 0' } }}>
+        {right}
+      </Box>
+    ) : null}
   </Box>
 );
 
