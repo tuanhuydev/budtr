@@ -19,7 +19,6 @@ import { CategoryBreakdown } from './components/insights/CategoryBreakdown';
 import { ChartSkeleton } from './components/insights/ChartSkeleton';
 import { Row, Row3 } from './components/Row';
 import { SpendCalendar } from './components/spend/SpendCalendar';
-import { SpendHeatmap } from './components/spend/SpendHeatmap';
 import { TopTransactions } from './components/TopTransactions';
 
 /**
@@ -112,8 +111,9 @@ export const OverviewLanding = () => {
             </Suspense>
           }
         />
+        {/* SpendHeatmap held this slot; hidden for now, component kept. */}
         <Row
-          left={<SpendHeatmap today={today} />}
+          left={<SpendingTrends />}
           right={<SpendCalendar today={today} />}
         />
         {isXl ? (
@@ -121,19 +121,15 @@ export const OverviewLanding = () => {
             <Row3
               a={<CategoryBreakdown />}
               b={<TopTransactions />}
-              c={<SpendingTrends />}
+              c={<SavingsProgress />}
             />
-            <Row3
-              a={<SavingsProgress />}
-              b={<WeeklyComparison />}
-              c={<MonthlyComparison />}
-            />
+            <Row left={<MonthlyComparison />} right={<WeeklyComparison />} />
           </>
         ) : (
           <>
-            <Row left={<SpendingTrends />} right={<CategoryBreakdown />} />
-            <Row left={<SavingsProgress />} right={<TopTransactions />} />
-            <Row left={<MonthlyComparison />} right={<WeeklyComparison />} />
+            <Row left={<SavingsProgress />} right={<CategoryBreakdown />} />
+            <Row left={<MonthlyComparison />} right={<TopTransactions />} />
+            <Row left={<WeeklyComparison />} />
           </>
         )}
       </Box>
