@@ -1,10 +1,14 @@
 import { DropdownOption, ExpenseCategory, ExpenseType } from '../types/common';
 
+/** Off until mfex-api supports SYNC; see APP_SYNC_ENABLED in CLAUDE.md. */
+export const SYNC_ENABLED = process.env.APP_SYNC_ENABLED === 'true';
+
 /** Types a new transaction can have, in the form and the Daily Spends widget. */
 export const creatableTypes: ExpenseType[] = [
   ExpenseType.INCOME,
   ExpenseType.EXPENSE,
   ExpenseType.TRANSFER,
+  ...(SYNC_ENABLED ? [ExpenseType.SYNC] : []),
 ];
 
 export const categoryOptions: Array<DropdownOption<ExpenseCategory>> = [

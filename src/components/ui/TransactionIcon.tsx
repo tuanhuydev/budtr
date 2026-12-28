@@ -1,4 +1,5 @@
 import TransferIcon from '@mui/icons-material/SwapHorizOutlined';
+import SyncIcon from '@mui/icons-material/SyncOutlined';
 
 import { ExpenseType } from '@/types/common';
 import type { Transaction } from '@/types/transaction';
@@ -9,10 +10,13 @@ interface TransactionIconProps {
   transaction: Pick<Transaction, 'type' | 'category'>;
 }
 
-/** Category glyph, or the type's own for transfers. Decorative. */
+/** Category glyph, or the type's own for transfers and syncs. Decorative. */
 export const TransactionIcon = ({ transaction }: TransactionIconProps) => {
   if (transaction.type === ExpenseType.TRANSFER) {
     return <TransferIcon aria-hidden sx={moveIconSx} />;
+  }
+  if (transaction.type === ExpenseType.SYNC) {
+    return <SyncIcon aria-hidden sx={moveIconSx} />;
   }
   return <CategoryIcon category={transaction.category || 'OTHER'} />;
 };

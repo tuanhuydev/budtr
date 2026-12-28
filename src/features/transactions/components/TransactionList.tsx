@@ -8,9 +8,11 @@ import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { formatMinor } from '@/shared/lib/money';
 import type { Asset } from '@/types/asset';
+import { ExpenseType } from '@/types/common';
 import { Transaction } from '@/types/transaction';
+import { displayAmount } from '@/utils/syncBalance';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
-import { isMoveType, transactionLabel } from '@/utils/transactionLabel';
+import { transactionLabel } from '@/utils/transactionLabel';
 import { summarizeByCurrency } from '@/utils/transactionTotals';
 
 interface TransactionListProps {
@@ -95,15 +97,19 @@ export const TransactionList = ({
           </Typography>
           {items.map(tx => {
             const amount = formatTransactionAmount(
-              tx.amount,
+              displayAmount(tx, tx.currency || displayCurrency),
               tx.type,
               tx.currency || displayCurrency
             );
-            const detail = isMoveType(tx.type)
-              ? [t(`transactions.${tx.type}`), tx.description]
-                  .filter(Boolean)
-                  .join(' · ')
-              : tx.description || assets.find(a => a.id === tx.source)?.name;
+            // A sync already names itself and its asset in the first line.
+            const detail =
+              tx.type === ExpenseType.TRANSFER
+                ? [t('transactions.TRANSFER'), tx.description]
+                    .filter(Boolean)
+                    .join(' · ')
+                : tx.description ||
+                  (tx.type !== ExpenseType.SYNC &&
+                    assets.find(a => a.id === tx.source)?.name);
             return (
               <ButtonBase key={tx.id} sx={RowSx} onClick={() => onSelect(tx)}>
                 <TransactionIcon transaction={tx} />

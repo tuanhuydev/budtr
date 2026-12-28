@@ -33,6 +33,9 @@ export default defineConfig({
       'process.env.APP_AUTH_URL': JSON.stringify(
         process.env.APP_AUTH_URL || 'http://localhost:8888'
       ),
+      'process.env.APP_SYNC_ENABLED': JSON.stringify(
+        process.env.APP_SYNC_ENABLED || 'false'
+      ),
     },
   },
 

@@ -27,6 +27,15 @@ describe('transactionLabel', () => {
     );
   });
 
+  it('names a sync by its asset', () => {
+    const tx = {
+      type: ExpenseType.SYNC,
+      source: 'cash',
+      category: ExpenseCategory.NONE,
+    };
+    expect(transactionLabel(tx, assets, t)).toBe('transactions.SYNC · CASH');
+  });
+
   it('names other transactions by category', () => {
     const tx = {
       type: ExpenseType.EXPENSE,

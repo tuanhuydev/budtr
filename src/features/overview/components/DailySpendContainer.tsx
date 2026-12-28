@@ -40,6 +40,7 @@ import {
 } from '@/types/common';
 import { Transaction } from '@/types/transaction';
 import { getSourceOptions, isIneligibleSource } from '@/utils/assetOptions';
+import { displayAmount } from '@/utils/syncBalance';
 import { isMoveType, transactionLabel } from '@/utils/transactionLabel';
 
 const DEFAULT_FORM_VALUES: CreateTransactionDTO = {
@@ -389,7 +390,10 @@ export const DailySpendContainer = ({
                       {transactionLabel(transaction, assets, t)}
                     </Typography>
                     <MoneyText
-                      amount={transaction.amount || 0}
+                      amount={displayAmount(
+                        transaction,
+                        transaction.currency || displayCurrency
+                      )}
                       type={transaction.type}
                       currency={transaction.currency}
                     />

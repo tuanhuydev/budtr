@@ -56,6 +56,21 @@ describe('formatTransactionAmount', () => {
     expect(r.color).toBe('text.secondary');
   });
 
+  it('sync shows its signed difference in secondary colour', () => {
+    expect(fmt(200_000, ExpenseType.SYNC, 'VND')).toEqual({
+      displayText: '+₫200,000',
+      color: 'text.secondary',
+      sign: '+',
+    });
+    expect(fmt(-5, ExpenseType.SYNC, 'USD').displayText).toBe('-$5.00');
+    expect(fmt(0, ExpenseType.SYNC, 'VND').displayText).toBe('₫0');
+  });
+
+  it('an unknown type is not shown as an expense', () => {
+    const r = fmt(100, 'LATER' as ExpenseType, 'VND');
+    expect(r).toMatchObject({ sign: '', color: 'text.secondary' });
+  });
+
   it('falls back to 0 for a missing amount', () => {
     const r = fmt(undefined as unknown as number, ExpenseType.EXPENSE, 'VND');
     expect(r.displayText).toBe('-₫0');

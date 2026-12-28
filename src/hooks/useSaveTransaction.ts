@@ -1,8 +1,9 @@
 import type { ToastService } from '@/types/shell';
-import type { Transaction } from '@/types/transaction';
+import { ExpenseType, Transaction } from '@/types/transaction';
 
 import {
   useCreateTransaction,
+  useSyncBalance,
   useUpdateTransaction,
 } from './api/useTransactions';
 import { useDisplayCurrency } from './useDisplayCurrency';
@@ -19,11 +20,13 @@ export const useSaveTransaction = () => {
   const [displayCurrency] = useDisplayCurrency();
   const createTransaction = useCreateTransaction();
   const updateTransaction = useUpdateTransaction();
+  const syncBalance = useSyncBalance();
 
   return async (
     data: Partial<Transaction>,
     editing?: Transaction | null
   ): Promise<boolean> => {
+    const isSync = data.type === ExpenseType.SYNC;
     const transactionData = {
       type: data.type || '',
       category: data.category || '',
@@ -37,7 +40,23 @@ export const useSaveTransaction = () => {
     };
 
     try {
-      if (editing) {
+      if (isSync && editing) {
+        // Only the description of a saved sync can change.
+        await updateTransaction.mutateAsync({
+          id: editing.id,
+          description: data.description,
+        });
+      } else if (isSync) {
+        const saved = await syncBalance.mutateAsync({
+          assetId: data.source ?? '',
+          balance: data.balanceAfter ?? 0,
+          description: data.description?.trim() || undefined,
+        });
+        toast?.[saved ? 'success' : 'info'](
+          t(saved ? 'transactions.syncSuccess' : 'transactions.alreadyUpToDate')
+        );
+        return true;
+      } else if (editing) {
         await updateTransaction.mutateAsync({
           id: editing.id,
           ...transactionData,
@@ -47,7 +66,13 @@ export const useSaveTransaction = () => {
       }
     } catch {
       toast?.error(
-        t(editing ? 'transactions.updateFailed' : 'transactions.createFailed')
+        t(
+          editing
+            ? 'transactions.updateFailed'
+            : isSync
+              ? 'transactions.syncFailed'
+              : 'transactions.createFailed'
+        )
       );
       return false;
     }

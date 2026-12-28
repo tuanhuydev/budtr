@@ -1,6 +1,7 @@
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import SyncIcon from '@mui/icons-material/SyncOutlined';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { Box, Chip, IconButton, Typography } from '@mui/material';
@@ -17,6 +18,8 @@ interface AssetCardProps {
   asset: Asset;
   onEdit: (asset: Asset) => void;
   onDelete: (asset: Asset) => void;
+  /** Shows a Sync button when given. */
+  onSync?: (asset: Asset) => void;
   /** Counted in the profile's emergency fund. */
   inEmergencyFund?: boolean;
   /** Section-wide toggle; the card's own button overrides it until it changes. */
@@ -40,6 +43,7 @@ export const AssetCard = ({
   asset,
   onEdit,
   onDelete,
+  onSync,
   inEmergencyFund,
   showBalance: showAll = false,
 }: AssetCardProps) => {
@@ -76,6 +80,16 @@ export const AssetCard = ({
           )}
         </Box>
         <Box sx={actionsSx}>
+          {onSync && (
+            <IconButton
+              size='small'
+              aria-label={t('transactions.syncBalance')}
+              title={t('transactions.syncBalance')}
+              onClick={() => onSync(asset)}
+            >
+              <SyncIcon fontSize='small' />
+            </IconButton>
+          )}
           <IconButton
             size='small'
             aria-label={t('common.edit')}

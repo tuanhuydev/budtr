@@ -14,12 +14,15 @@ import { useFinancialProfile } from '@/hooks/api/useFinancialProfile';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import type { Asset } from '@/types/asset';
+import { ExpenseType } from '@/types/common';
 import {
   getMissingRequirements,
   MissingRequirement,
+  MoveType,
 } from '@/utils/moveRequirements';
 
 interface MoveRequirementsProps {
+  type: MoveType;
   assets: Asset[];
   onCancel: () => void;
   /** The rest of the form, shown once nothing is missing. */
@@ -28,6 +31,7 @@ interface MoveRequirementsProps {
 
 /** Shows what is missing instead of the form it wraps. */
 export const MoveRequirements = ({
+  type,
   assets,
   onCancel,
   children,
@@ -62,12 +66,14 @@ export const MoveRequirements = ({
   }
 
   const missing = getMissingRequirements(
+    type,
     !!data.profile,
     assets,
     displayCurrency
   );
   if (missing.length === 0) return children;
 
+  const isSync = type === ExpenseType.SYNC;
   const describe = (item: MissingRequirement) => {
     if (item.kind === 'profile') return t('transactions.needProfile');
     if (item.kind === 'currency') {
@@ -75,13 +81,16 @@ export const MoveRequirements = ({
         currencies: item.currencies.join(', '),
       });
     }
+    if (isSync) return t('transactions.needOneAsset');
     return fill(t('transactions.needTwoAssets'), { count: item.count });
   };
 
   return (
     <Box sx={noticeSx}>
       <Alert severity='info'>
-        <AlertTitle>{t('transactions.transferNeeds')}</AlertTitle>
+        <AlertTitle>
+          {t(isSync ? 'transactions.syncNeeds' : 'transactions.transferNeeds')}
+        </AlertTitle>
         <Box component='ul' sx={listSx}>
           {missing.map(item => (
             <li key={item.kind}>{describe(item)}</li>

@@ -4,13 +4,13 @@ import type { Transaction } from '@/types/transaction';
 
 type LabelTx = Pick<Transaction, 'type' | 'source' | 'target' | 'category'>;
 
-/** Transfers have no category or behaviour of their own. */
+/** Transfers and syncs have no category or behaviour of their own. */
 export const isMoveType = (type: ExpenseType): boolean =>
-  type === ExpenseType.TRANSFER;
+  type === ExpenseType.TRANSFER || type === ExpenseType.SYNC;
 
 /**
  * Name of a transaction in lists and tables: "Source → Target" for a
- * transfer, else its category.
+ * transfer, "Sync · Asset" for a sync, else its category.
  */
 export const transactionLabel = (
   tx: LabelTx,
@@ -23,6 +23,9 @@ export const transactionLabel = (
 
   if (tx.type === ExpenseType.TRANSFER) {
     return `${assetName(tx.source)} → ${assetName(tx.target)}`;
+  }
+  if (tx.type === ExpenseType.SYNC) {
+    return `${t('transactions.SYNC')} · ${assetName(tx.source)}`;
   }
   return t(`categories.${tx.category || 'OTHER'}`);
 };

@@ -9,6 +9,7 @@ import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import type { Asset } from '@/types/asset';
 import { Transaction } from '@/types/transaction';
+import { displayAmount } from '@/utils/syncBalance';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
 import { isMoveType, transactionLabel } from '@/utils/transactionLabel';
 
@@ -47,7 +48,7 @@ export const TransactionTable = ({
         width: 150,
         renderCell: params => {
           const { displayText, color } = formatTransactionAmount(
-            params.row.amount,
+            displayAmount(params.row, params.row.currency || displayCurrency),
             params.row.type,
             params.row.currency || displayCurrency
           );
@@ -65,7 +66,7 @@ export const TransactionTable = ({
         renderCell: params => t(`transactions.${params.row.type}`),
       },
       {
-        // Transfers have no category; they show their assets here.
+        // Transfers and syncs have no category; they show their assets here.
         field: 'category',
         headerName: t('transactions.category'),
         width: 180,

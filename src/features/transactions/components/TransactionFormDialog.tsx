@@ -9,7 +9,7 @@ import {
 
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import type { Asset } from '@/types/asset';
-import type { Transaction } from '@/types/transaction';
+import { ExpenseType, Transaction } from '@/types/transaction';
 
 import { TransactionForm } from './TransactionForm';
 
@@ -37,14 +37,17 @@ export const TransactionFormDialog = ({
   onDelete,
 }: TransactionFormDialogProps) => {
   const { t } = useBudtrTranslation();
+  const titleKey = !transaction
+    ? 'transactions.createTransaction'
+    : transaction.type === ExpenseType.SYNC
+      ? 'transactions.syncDetails'
+      : 'transactions.editTransaction';
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth='sm' fullWidth>
       <DialogTitle sx={titleSx}>
         <Box component='span' sx={{ flex: 1 }}>
-          {transaction
-            ? t('transactions.editTransaction')
-            : t('transactions.createTransaction')}
+          {t(titleKey)}
         </Box>
         {onDelete ? (
           <IconButton

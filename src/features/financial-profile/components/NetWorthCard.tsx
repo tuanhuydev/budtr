@@ -18,10 +18,11 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { AssetIcon } from '@/components/icons/TabIcons';
 import { ChartLegend } from '@/components/ui/ChartLegend';
 import { WidgetCard } from '@/components/ui/WidgetCard';
-import { HIDDEN_BALANCE_PATTERN } from '@/configs/constants';
+import { HIDDEN_BALANCE_PATTERN, SYNC_ENABLED } from '@/configs/constants';
 import { AssetCard } from '@/features/assets/components/AssetCard';
 import type { AssetSaveData } from '@/features/assets/components/AssetForm';
 import { AssetFormDialog } from '@/features/assets/components/AssetFormDialog';
+import { SyncDialog } from '@/features/transactions/components/SyncDialog';
 import {
   useAssets,
   useCreateAsset,
@@ -83,6 +84,8 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
   const [showAll, setShowAll] = useState(false);
   const [selected, setSelected] = useState<Asset | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [syncAsset, setSyncAsset] = useState<Asset | null>(null);
+  const [syncOpen, setSyncOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   /** `null` until the user touches the checkbox; then their choice. */
   const [fundChoice, setFundChoice] = useState<boolean | null>(null);
@@ -256,6 +259,14 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
                   showBalance={showBalances}
                   inEmergencyFund={fundIds?.includes(asset.id)}
                   onEdit={a => openForm(a)}
+                  onSync={
+                    SYNC_ENABLED
+                      ? a => {
+                          setSyncAsset(a);
+                          setSyncOpen(true);
+                        }
+                      : undefined
+                  }
                   onDelete={a => {
                     setSelected(a);
                     setDeleteOpen(true);
@@ -296,6 +307,12 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
         onSave={handleSave}
         onClose={closeForm}
         extra={fundField}
+      />
+      <SyncDialog
+        open={syncOpen}
+        asset={syncAsset}
+        assets={assets}
+        onClose={() => setSyncOpen(false)}
       />
       <ConfirmDeleteDialog
         open={deleteOpen}

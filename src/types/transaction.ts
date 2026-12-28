@@ -10,6 +10,9 @@ export type Transaction = {
   source: string;
   /** Destination asset ID; only set for TRANSFER. */
   target?: string;
+  /** Balances around a SYNC; its `amount` is their absolute difference. */
+  balanceBefore?: number;
+  balanceAfter?: number;
   description?: string;
   type: ExpenseType;
   behavior: ExpenseBehavior;

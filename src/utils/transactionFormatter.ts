@@ -22,23 +22,31 @@ export const formatChartValue = (value: number): string => {
   return value.toFixed(0);
 };
 
-/** Signed amount in the record's own currency (never a hard-coded one). */
+/**
+ * Signed amount in the record's own currency (never a hard-coded one). For a
+ * SYNC pass the signed difference (`displayAmount`), which sets the sign.
+ */
 export const formatTransactionAmount = (
   amount: number,
   type: ExpenseType,
   currency: string,
   locale?: string
 ): FormattedAmount => {
-  // A transfer only moves money between assets, so it is neither a gain nor a loss.
-  const isTransfer = type === ExpenseType.TRANSFER;
-  const isIncome = type === ExpenseType.INCOME;
-  const sign = isTransfer ? '' : isIncome ? '+' : '-';
-  const color = isTransfer
-    ? 'text.secondary'
-    : isIncome
-      ? 'success.main'
-      : 'error.main';
-  const displayText = `${sign}${formatMoney(Math.abs(amount || 0), currency, locale)}`;
+  const value = amount || 0;
+  let sign: FormattedAmount['sign'] = '';
+  // Only income is a gain and only an expense is a loss. Transfers, syncs and
+  // types this version does not know stay neutral.
+  let color: FormattedAmount['color'] = 'text.secondary';
+  if (type === ExpenseType.INCOME) {
+    sign = '+';
+    color = 'success.main';
+  } else if (type === ExpenseType.EXPENSE) {
+    sign = '-';
+    color = 'error.main';
+  } else if (type === ExpenseType.SYNC && value !== 0) {
+    sign = value > 0 ? '+' : '-';
+  }
+  const displayText = `${sign}${formatMoney(Math.abs(value), currency, locale)}`;
 
   return { displayText, color, sign };
 };
