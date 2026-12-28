@@ -9,6 +9,9 @@ import {
   startOfYear,
 } from 'date-fns';
 
+/** Weeks run Monday to Sunday, as in mfex-api and the spend calendar. */
+const WEEK_OPTIONS = { weekStartsOn: 1 } as const;
+
 export type Period = 'today' | 'week' | 'month' | 'year' | 'custom';
 
 export interface CustomRange {
@@ -23,7 +26,10 @@ export const getPeriodRange = (
 ): { start: Date; end: Date } => {
   switch (period) {
     case 'week':
-      return { start: startOfWeek(today), end: endOfWeek(today) };
+      return {
+        start: startOfWeek(today, WEEK_OPTIONS),
+        end: endOfWeek(today, WEEK_OPTIONS),
+      };
     case 'month':
       return { start: startOfMonth(today), end: endOfMonth(today) };
     case 'year':
