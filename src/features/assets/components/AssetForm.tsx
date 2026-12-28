@@ -17,6 +17,7 @@ import {
   AssetGroup,
   AssetType,
 } from '@/types/asset';
+import { isValidBalance } from '@/utils/assetBalance';
 import {
   isExpensableByDefault,
   joinAssetType,
@@ -42,7 +43,9 @@ const buildSchema = (
     balanceInvalid: string;
   },
   /** Group of the asset being edited, which may stay unclassified. */
-  legacyGroup: string
+  legacyGroup: string,
+  /** The asset being edited, whose negative balance may stay as it is. */
+  asset?: Asset | null
 ) =>
   z
     .object({
@@ -54,17 +57,18 @@ const buildSchema = (
           msgs.typeRequired
         ),
       subType: z.string(),
-      currentBalance: z
-        .string()
-        .min(1, msgs.balanceInvalid)
-        .refine(
-          v => !Number.isNaN(Number(v)) && Number(v) > 0,
-          msgs.balanceInvalid
-        ),
+      currentBalance: z.string(),
       currency: z.string(),
       expensable: z.boolean(),
     })
-    .superRefine(({ group, subType }, ctx) => {
+    .superRefine(({ group, subType, currentBalance, currency }, ctx) => {
+      if (!isValidBalance(currentBalance, currency, asset)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['currentBalance'],
+          message: msgs.balanceInvalid,
+        });
+      }
       if (needsSubType(group) && !subType && group !== legacyGroup) {
         ctx.addIssue({
           code: 'custom',
@@ -113,9 +117,10 @@ export const AssetForm = ({
           typeRequired: t('assets.typeRequired'),
           balanceInvalid: t('assets.currentBalanceInvalid'),
         },
-        legacyGroup
+        legacyGroup,
+        asset
       ),
-    [t, legacyGroup]
+    [t, legacyGroup, asset]
   );
 
   const {
