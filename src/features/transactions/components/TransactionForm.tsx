@@ -28,9 +28,10 @@ import type { Asset } from '@/types/asset';
 import { ExpenseBehavior } from '@/types/common';
 import { Transaction, ExpenseCategory, ExpenseType } from '@/types/transaction';
 import { getSourceOptions, isIneligibleSource } from '@/utils/assetOptions';
-import { fromDateInput, toDateInput } from '@/utils/formDate';
+import { toDateInput } from '@/utils/formDate';
 import { checkTransferBalance } from '@/utils/transferBalance';
 
+import { buildTransactionPayload } from '../utils/buildTransactionPayload';
 import { keptForNext } from '../utils/keptForNext';
 
 import { MoveRequirements } from './MoveRequirements';
@@ -232,46 +233,16 @@ export const TransactionForm = ({
     }
   }, [isTransfer, source, assets, sourceOptions, setValue]);
 
-  const buildPayload = (
-    values: TransactionFormValues
-  ): Partial<Transaction> => {
-    const createdAt = values.createdAt
-      ? fromDateInput(values.createdAt, transaction?.createdAt)
-      : undefined;
-
-    if (values.type === ExpenseType.TRANSFER) {
-      return {
-        type: values.type,
-        amount: Number(values.amount),
-        category: ExpenseCategory.NONE,
-        behavior: ExpenseBehavior.VARIABLE,
-        source: values.source,
-        target: values.target,
-        description: values.description,
-        currency,
-        createdAt,
-      };
-    }
-
-    return {
-      type: values.type,
-      amount: Number(values.amount),
-      category: values.category,
-      behavior: values.behavior,
-      source: values.source || undefined,
-      description: values.description,
-      currency,
-      createdAt,
-    };
-  };
-
   const onSubmit = async (values: TransactionFormValues) => {
     if (exceedsBalance) {
       setFocus('amount');
       return;
     }
     const keepOpen = createAnother && !isEdit;
-    const saved = await onSave(buildPayload(values), { keepOpen });
+    const saved = await onSave(
+      buildTransactionPayload(values, currency, transaction),
+      { keepOpen }
+    );
 
     // Only start the next entry once the save succeeded, so a failed save keeps
     // the user's input.
