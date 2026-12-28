@@ -17,6 +17,8 @@ import { useTransactions } from '../../hooks/api/useTransactions';
 import { DailySpendContainer } from './components/DailySpendContainer';
 import { CategoryBreakdown } from './components/insights/CategoryBreakdown';
 import { ChartSkeleton } from './components/insights/ChartSkeleton';
+import { FinancialRecap } from './components/profile/FinancialRecap';
+import { PlanCheck } from './components/profile/PlanCheck';
 import { Row, Row3 } from './components/Row';
 import { SpendCalendar } from './components/spend/SpendCalendar';
 import { TopTransactions } from './components/TopTransactions';
@@ -111,6 +113,7 @@ export const OverviewLanding = () => {
             </Suspense>
           }
         />
+        <Row left={<FinancialRecap />} right={<PlanCheck today={today} />} />
         {/* SpendHeatmap held this slot; hidden for now, component kept. */}
         <Row
           left={<SpendingTrends />}
