@@ -86,7 +86,8 @@ export type AssetSaveData = {
 
 interface AssetFormProps {
   asset?: Asset | null;
-  onSave: (data: AssetSaveData) => void;
+  /** Save stays disabled until this settles. */
+  onSave: (data: AssetSaveData) => Promise<void>;
   onCancel: () => void;
   /** Extra fields shown above the buttons, given the type picked so far. */
   extra?: (type: AssetType) => ReactNode;
@@ -117,7 +118,12 @@ export const AssetForm = ({
     [t, legacyGroup]
   );
 
-  const { control, handleSubmit, setValue } = useForm<AssetFormValues>({
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { isSubmitting },
+  } = useForm<AssetFormValues>({
     resolver: zodResolver(schema),
     defaultValues: getDefaultValues(asset, displayCurrency),
   });
@@ -140,8 +146,8 @@ export const AssetForm = ({
     }
   }, [asset, type, setValue]);
 
-  const onSubmit = (values: AssetFormValues) => {
-    onSave({
+  const onSubmit = async (values: AssetFormValues) => {
+    await onSave({
       name: values.name.trim(),
       type: joinAssetType(values.group, values.subType),
       currentBalance: Number(values.currentBalance),
@@ -236,7 +242,7 @@ export const AssetForm = ({
         <Button variant='text' color='primary' type='button' onClick={onCancel}>
           {t('common.cancel')}
         </Button>
-        <Button type='submit' variant='contained'>
+        <Button type='submit' variant='contained' disabled={isSubmitting}>
           {t('common.save')}
         </Button>
       </Box>

@@ -9,7 +9,7 @@ import { AssetForm, type AssetSaveData } from './AssetForm';
 interface AssetFormDialogProps {
   open: boolean;
   asset: Asset | null;
-  onSave: (data: AssetSaveData) => void;
+  onSave: (data: AssetSaveData) => Promise<void>;
   onClose: () => void;
   extra?: (type: AssetType) => ReactNode;
 }
