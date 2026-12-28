@@ -10,6 +10,10 @@ import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
 import { BudtrHeader } from './components/layout/BudtrHeader';
 import { PageTabs } from './components/layout/PageTabs';
+import {
+  TabId,
+  TabNavigationContext,
+} from './components/layout/TabNavigationContext';
 import { TabContainer } from './components/PageContainer';
 import { QueryProvider } from './components/providers/QueryProvider';
 import { ThemeProvider } from './components/providers/ThemeProvider';
@@ -43,7 +47,7 @@ const TabFallback = () => (
 );
 
 // Assets live in Financial Profile's Net worth section, not in a tab.
-const TAB_IDS = ['overview', 'transactions', 'profile'] as const;
+const TAB_IDS: readonly TabId[] = ['overview', 'transactions', 'profile'];
 
 const readStoredTab = () => getStorage(TAB_IDS.length).get('activeTab');
 
@@ -67,6 +71,8 @@ const Content: React.FC<Pick<AppProps, 'appBarSlot'>> = ({ appBarSlot }) => {
     setVisited(prev => new Set(prev).add(next));
     getStorage(TAB_IDS.length).set('activeTab', next);
   };
+
+  const goToTab = (tab: TabId) => handleChange(TAB_IDS.indexOf(tab));
 
   const tabs = [
     { id: 'overview', label: t('tabs.overview'), content: <OverviewLanding /> },
@@ -95,18 +101,20 @@ const Content: React.FC<Pick<AppProps, 'appBarSlot'>> = ({ appBarSlot }) => {
           onChange={handleChange}
           ariaLabel='Budtr'
         />
-        {tabs.map((tab, index) => (
-          <TabContainer
-            key={tab.id}
-            id={tab.id}
-            value={activeTab}
-            index={index}
-          >
-            {visited.has(index) ? (
-              <Suspense fallback={<TabFallback />}>{tab.content}</Suspense>
-            ) : null}
-          </TabContainer>
-        ))}
+        <TabNavigationContext.Provider value={goToTab}>
+          {tabs.map((tab, index) => (
+            <TabContainer
+              key={tab.id}
+              id={tab.id}
+              value={activeTab}
+              index={index}
+            >
+              {visited.has(index) ? (
+                <Suspense fallback={<TabFallback />}>{tab.content}</Suspense>
+              ) : null}
+            </TabContainer>
+          ))}
+        </TabNavigationContext.Provider>
       </Paper>
     </Box>
   );

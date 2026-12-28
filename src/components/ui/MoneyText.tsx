@@ -6,17 +6,11 @@ import { ExpenseType } from '@/types/common';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
 
 interface MoneyTextProps extends Omit<TypographyProps, 'color'> {
+  /** Signed for a SYNC, see `displayAmount`. */
   amount: number;
   type: ExpenseType;
   currency?: string;
 }
-
-const colorFor = (type: ExpenseType) => {
-  if (type === ExpenseType.INCOME) return 'success.main';
-  if (type === ExpenseType.TRANSFER) return 'text.secondary';
-  // error.dark is too dim on dark paper; main passes AA in both modes.
-  return 'error.main';
-};
 
 export const MoneyText = ({
   amount,
@@ -26,19 +20,22 @@ export const MoneyText = ({
   ...rest
 }: MoneyTextProps) => {
   const [displayCurrency] = useDisplayCurrency();
+  // error.main, not error.dark: it passes AA on dark paper too.
+  const { displayText, color } = formatTransactionAmount(
+    amount,
+    type,
+    currency || displayCurrency
+  );
   return (
     <Typography
       variant='body1'
       {...rest}
       sx={[
-        { fontWeight: 600, color: colorFor(type), ...tabularNums },
+        { fontWeight: 600, color, ...tabularNums },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >
-      {
-        formatTransactionAmount(amount || 0, type, currency || displayCurrency)
-          .displayText
-      }
+      {displayText}
     </Typography>
   );
 };

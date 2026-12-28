@@ -20,10 +20,11 @@ describe('computePeriodSummary', () => {
     expect(computePeriodSummary([])).toEqual({ byCurrency: [] });
   });
 
-  it('ignores income and transfers', () => {
+  it('ignores income, transfers and syncs', () => {
     const r = computePeriodSummary([
       tx({ type: ExpenseType.INCOME, amount: 999 }),
       tx({ type: ExpenseType.TRANSFER, amount: 999 }),
+      tx({ type: ExpenseType.SYNC, amount: 999 }),
     ]);
     expect(r.byCurrency).toEqual([]);
   });

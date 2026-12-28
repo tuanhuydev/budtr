@@ -2,15 +2,17 @@ import { Box, ButtonBase, Button, SxProps, Typography } from '@mui/material';
 import { format, isToday } from 'date-fns';
 import { useMemo } from 'react';
 
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { TransactionIcon } from '@/components/ui/TransactionIcon';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { formatMinor } from '@/shared/lib/money';
 import type { Asset } from '@/types/asset';
 import { ExpenseType } from '@/types/common';
 import { Transaction } from '@/types/transaction';
+import { displayAmount } from '@/utils/syncBalance';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
+import { transactionLabel } from '@/utils/transactionLabel';
 import { summarizeByCurrency } from '@/utils/transactionTotals';
 
 interface TransactionListProps {
@@ -95,21 +97,25 @@ export const TransactionList = ({
           </Typography>
           {items.map(tx => {
             const amount = formatTransactionAmount(
-              tx.amount,
+              displayAmount(tx, tx.currency || displayCurrency),
               tx.type,
               tx.currency || displayCurrency
             );
+            // A sync already names itself and its asset in the first line.
             const detail =
-              tx.description || assets.find(a => a.id === tx.source)?.name;
-            const category = tx.category || 'OTHER';
+              tx.type === ExpenseType.TRANSFER
+                ? [t('transactions.TRANSFER'), tx.description]
+                    .filter(Boolean)
+                    .join(' · ')
+                : tx.description ||
+                  (tx.type !== ExpenseType.SYNC &&
+                    assets.find(a => a.id === tx.source)?.name);
             return (
               <ButtonBase key={tx.id} sx={RowSx} onClick={() => onSelect(tx)}>
-                <CategoryIcon category={category} />
+                <TransactionIcon transaction={tx} />
                 <Box sx={RowTextSx}>
                   <Typography variant='body2' noWrap>
-                    {tx.type === ExpenseType.TRANSFER
-                      ? t('transactions.TRANSFER')
-                      : t(`categories.${category}`)}
+                    {transactionLabel(tx, assets, t)}
                   </Typography>
                   {detail ? (
                     <Typography variant='caption' color='text.secondary' noWrap>

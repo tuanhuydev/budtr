@@ -98,8 +98,17 @@ export interface CreateTransactionParams {
   createdAt?: string;
 }
 
-export interface UpdateTransactionParams extends CreateTransactionParams {
+/** The API patches only the fields it is given. */
+export interface UpdateTransactionParams
+  extends Partial<CreateTransactionParams> {
   id: string | number;
+}
+
+export interface SyncBalanceParams {
+  assetId: string;
+  /** The real balance; 0 is allowed. */
+  balance: number;
+  description?: string;
 }
 
 export type TransactionComboSuggestion = {
@@ -184,6 +193,28 @@ export const transactionsApi = {
       { method: 'POST', body: JSON.stringify(data) },
       'Failed to create transaction'
     );
+  },
+
+  /**
+   * Resolves to the saved sync, or `null` when the balance was already up to
+   * date and nothing was saved. The response shape is not settled in the API
+   * yet: a transaction (bare or as `{ transaction }`) means saved, any other
+   * 2xx body means up to date. This is the only place that knows it.
+   */
+  syncBalance: async (
+    apiClient: ApiClient,
+    data: SyncBalanceParams
+  ): Promise<Transaction | null> => {
+    const response = await requestOk(
+      apiClient,
+      `${AUTH_URL}/transactions/sync`,
+      { method: 'POST', body: JSON.stringify(data) },
+      'Failed to sync balance'
+    );
+    const text = await response.text();
+    const body = text ? JSON.parse(text) : null;
+    const saved = body?.transaction ?? body;
+    return saved?.id ? saved : null;
   },
 
   updateTransaction: async (

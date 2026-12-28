@@ -1,3 +1,4 @@
+import { SYNC_ENABLED } from '@/configs/constants';
 import { ExpenseBehavior, ExpenseCategory, ExpenseType } from '@/types/common';
 
 /**
@@ -29,7 +30,10 @@ type EnumFacetKey = Exclude<FacetKey, DateKey | 'source'>;
 
 export const FACET_VALUES: Record<EnumFacetKey, readonly string[]> = {
   category: Object.values(ExpenseCategory),
-  type: Object.values(ExpenseType),
+  // The API rejects a type it does not know.
+  type: Object.values(ExpenseType).filter(
+    type => SYNC_ENABLED || type !== ExpenseType.SYNC
+  ),
   behavior: Object.values(ExpenseBehavior),
 };
 

@@ -7,12 +7,16 @@ import { useMemo } from 'react';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import type { Asset } from '@/types/asset';
 import { Transaction } from '@/types/transaction';
+import { displayAmount } from '@/utils/syncBalance';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
+import { isMoveType, transactionLabel } from '@/utils/transactionLabel';
 
 interface TransactionTableProps {
   transactions: Transaction[];
   rowCount: number;
+  assets: Asset[];
   paginationModel: GridPaginationModel;
   onPaginationModelChange: (model: GridPaginationModel) => void;
   loading: boolean;
@@ -25,6 +29,7 @@ interface TransactionTableProps {
 export const TransactionTable = ({
   transactions,
   rowCount,
+  assets,
   paginationModel,
   onPaginationModelChange,
   loading,
@@ -40,10 +45,10 @@ export const TransactionTable = ({
       {
         field: 'amount',
         headerName: t('transactions.amount'),
-        width: 180,
+        width: 150,
         renderCell: params => {
           const { displayText, color } = formatTransactionAmount(
-            params.row.amount,
+            displayAmount(params.row, params.row.currency || displayCurrency),
             params.row.type,
             params.row.currency || displayCurrency
           );
@@ -55,27 +60,40 @@ export const TransactionTable = ({
         },
       },
       {
+        field: 'type',
+        headerName: t('transactions.type'),
+        width: 100,
+        renderCell: params => t(`transactions.${params.row.type}`),
+      },
+      {
+        // Transfers and syncs have no category; they show their assets here.
         field: 'category',
         headerName: t('transactions.category'),
-        width: 150,
-        renderCell: params =>
-          params.row?.category
-            ? t(`categories.${params.row.category}`)
-            : t(`categories.OTHER`),
+        width: 180,
+        renderCell: params => {
+          const label = transactionLabel(params.row, assets, t);
+          return (
+            <Box title={label} sx={labelCellSx}>
+              {label}
+            </Box>
+          );
+        },
       },
       {
         field: 'behavior',
         headerName: t('transactions.behavior'),
         width: 100,
-        renderCell: params =>
-          params.row?.behavior
+        renderCell: params => {
+          if (isMoveType(params.row.type)) return '—';
+          return params.row?.behavior
             ? t(`transactions.${params.row.behavior}`)
-            : t(`categories.OTHER`),
+            : t(`categories.OTHER`);
+        },
       },
       {
         field: 'createdAt',
         headerName: t('transactions.createdAt'),
-        width: 180,
+        width: 130,
         valueFormatter: value => new Date(value).toLocaleDateString(language),
       },
       {
@@ -101,7 +119,7 @@ export const TransactionTable = ({
         ),
       },
     ],
-    [t, language, onMenuClick, displayCurrency]
+    [t, language, onMenuClick, displayCurrency, assets]
   );
 
   return (
@@ -157,6 +175,11 @@ const amountCellSx = {
   height: '100%',
   display: 'flex',
   alignItems: 'center',
+};
+
+const labelCellSx = {
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
 };
 
 const descriptionCellSx = {

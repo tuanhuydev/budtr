@@ -19,7 +19,8 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
 import { WidgetCard } from '@/components/ui/WidgetCard';
-import { categoryOptions, transactionOptions } from '@/configs/constants';
+import { categoryOptions, creatableTypes } from '@/configs/constants';
+import { TransactionForm } from '@/features/transactions/components/TransactionForm';
 import { CreateTransactionDTO } from '@/features/transactions/dto/CreateTransactionDTO';
 import {
   useCreateTransaction,
@@ -28,6 +29,7 @@ import {
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { useSaveTransaction } from '@/hooks/useSaveTransaction';
 import { normalizeCurrency } from '@/shared/lib/money';
 import { Asset } from '@/types/asset';
 import {
@@ -38,6 +40,8 @@ import {
 } from '@/types/common';
 import { Transaction } from '@/types/transaction';
 import { getSourceOptions, isIneligibleSource } from '@/utils/assetOptions';
+import { displayAmount } from '@/utils/syncBalance';
+import { isMoveType, transactionLabel } from '@/utils/transactionLabel';
 
 const DEFAULT_FORM_VALUES: CreateTransactionDTO = {
   type: ExpenseType.EXPENSE,
@@ -64,6 +68,7 @@ export const DailySpendContainer = ({
 }: DailySpendContainerProps) => {
   const { t } = useBudtrTranslation();
   const createTransactionMutation = useCreateTransaction();
+  const saveTransaction = useSaveTransaction();
   const [displayCurrency] = useDisplayCurrency();
 
   const [formData, setFormData] =
@@ -98,8 +103,11 @@ export const DailySpendContainer = ({
     setFormData(prev => ({ ...prev, source: '' }));
   }
 
+  const isMove = isMoveType(formData.type);
+
+  // An amount of 0 skips the request; moves have no category to suggest.
   const { data: comboSuggestions = [] } = useTransactionSuggestions({
-    amount: debouncedAmount,
+    amount: isMove ? 0 : debouncedAmount,
     type: formData.type,
   });
 
@@ -145,6 +153,13 @@ export const DailySpendContainer = ({
       console.error('[DailySpendContainer] Failed to save transaction', error);
     }
   };
+
+  const handleMoveSave = async (data: Partial<Transaction>) => {
+    const saved = await saveTransaction(data);
+    if (saved) setFormData(DEFAULT_FORM_VALUES);
+    return saved;
+  };
+
   const ExpenseBehaviorOptions: Array<DropdownOption<ExpenseBehavior>> = [
     {
       label: t(`transactions.${ExpenseBehavior.FIXED}`),
@@ -170,7 +185,7 @@ export const DailySpendContainer = ({
       <Box sx={ColumnsContainerSx}>
         <Box sx={ColumnsSx}>
           <Box sx={FormColumnSx}>
-            <Box sx={SelectGridSx}>
+            <Box sx={isMove ? undefined : SelectGridSx}>
               {labelled(
                 t('transactions.type'),
                 <Select
@@ -178,151 +193,184 @@ export const DailySpendContainer = ({
                   value={formData.type}
                   onChange={handleFieldChange('type')}
                 >
-                  {transactionOptions.map(({ value }) => (
+                  {creatableTypes.map(value => (
                     <MenuItem value={value} key={value}>
                       {t(`transactions.${value}`)}
                     </MenuItem>
                   ))}
                 </Select>
               )}
-              {labelled(
-                t('transactions.category'),
-                <Select
-                  fullWidth
-                  value={formData.category}
-                  onChange={handleFieldChange('category')}
-                  renderValue={value => (
-                    <Box sx={CategoryValueSx}>
-                      <CategoryIcon category={String(value)} />
-                      {t(`categories.${value}`)}
-                    </Box>
+              {!isMove && (
+                <>
+                  {labelled(
+                    t('transactions.category'),
+                    <Select
+                      fullWidth
+                      value={formData.category}
+                      onChange={handleFieldChange('category')}
+                      renderValue={value => (
+                        <Box sx={CategoryValueSx}>
+                          <CategoryIcon category={String(value)} />
+                          {t(`categories.${value}`)}
+                        </Box>
+                      )}
+                    >
+                      {categoryOptions.map(({ value }) => (
+                        <MenuItem
+                          value={value}
+                          key={value}
+                          sx={CategoryValueSx}
+                        >
+                          <CategoryIcon category={value} />
+                          {t(`categories.${value}`)}
+                        </MenuItem>
+                      ))}
+                    </Select>
                   )}
-                >
-                  {categoryOptions.map(({ value }) => (
-                    <MenuItem value={value} key={value} sx={CategoryValueSx}>
-                      <CategoryIcon category={value} />
-                      {t(`categories.${value}`)}
-                    </MenuItem>
-                  ))}
-                </Select>
-              )}
-              {labelled(
-                t('transactions.source'),
-                <Select
-                  fullWidth
-                  value={formData.source}
-                  onChange={handleFieldChange('source')}
-                  disabled={sourceOptions.length <= 0}
-                  displayEmpty
-                >
-                  <MenuItem value=''>
-                    {sourceOptions.length <= 0
-                      ? t('overview.noSourcesAvailable')
-                      : t('overview.selectSource')}
-                  </MenuItem>
-                  {sourceOptions.map(asset => (
-                    <MenuItem value={asset.id} key={asset.id}>
-                      {asset.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              )}
-              {labelled(
-                t('transactions.behavior'),
-                <Select
-                  fullWidth
-                  value={formData.behavior}
-                  onChange={handleFieldChange('behavior')}
-                >
-                  {ExpenseBehaviorOptions.map(option => (
-                    <MenuItem value={option.value} key={option.value}>
-                      {option.label}
-                    </MenuItem>
-                  ))}
-                </Select>
+                  {labelled(
+                    t('transactions.source'),
+                    <Select
+                      fullWidth
+                      value={formData.source}
+                      onChange={handleFieldChange('source')}
+                      disabled={sourceOptions.length <= 0}
+                      displayEmpty
+                    >
+                      <MenuItem value=''>
+                        {sourceOptions.length <= 0
+                          ? t('overview.noSourcesAvailable')
+                          : t('overview.selectSource')}
+                      </MenuItem>
+                      {sourceOptions.map(asset => (
+                        <MenuItem value={asset.id} key={asset.id}>
+                          {asset.name}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  )}
+                  {labelled(
+                    t('transactions.behavior'),
+                    <Select
+                      fullWidth
+                      value={formData.behavior}
+                      onChange={handleFieldChange('behavior')}
+                    >
+                      {ExpenseBehaviorOptions.map(option => (
+                        <MenuItem value={option.value} key={option.value}>
+                          {option.label}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  )}
+                </>
               )}
             </Box>
-            {/* Above the amount so suggestions don't cover it. */}
-            {labelled(
-              t('transactions.description'),
-              <TextField
-                fullWidth
-                placeholder={t('transactions.descriptionPlaceholder')}
-                value={formData.description ?? ''}
-                onChange={event =>
-                  setFormData(prev => ({
-                    ...prev,
-                    description: event.target.value,
-                  }))
+            {isMove ? (
+              // Same form as the Transactions tab, starting from what is
+              // already typed here.
+              <TransactionForm
+                key={formData.type}
+                embedded
+                initial={formData}
+                assets={assets}
+                expenseAssets={expenseAssets}
+                onSave={handleMoveSave}
+                onCancel={() =>
+                  setFormData(prev => ({ ...prev, type: ExpenseType.EXPENSE }))
                 }
-                slotProps={{
-                  htmlInput: { 'aria-label': t('transactions.description') },
-                }}
               />
-            )}
-            {labelled(
-              t('transactions.amount'),
-              <Box sx={AmountFieldContainerSx}>
-                <Box sx={AmountRowSx}>
-                  <AmountInput
-                    value={formData.amount}
-                    currency={currency}
-                    onChange={handleAmountChange}
-                    sx={{ flex: 1 }}
-                  />
-                  <Button
-                    onClick={handleSave}
-                    disabled={
-                      createTransactionMutation.isPending ||
-                      formData.amount <= 0
+            ) : (
+              <>
+                {/* Above the amount so suggestions don't cover it. */}
+                {labelled(
+                  t('transactions.description'),
+                  <TextField
+                    fullWidth
+                    placeholder={t('transactions.descriptionPlaceholder')}
+                    value={formData.description ?? ''}
+                    onChange={event =>
+                      setFormData(prev => ({
+                        ...prev,
+                        description: event.target.value,
+                      }))
                     }
-                  >
-                    {t('common.save')}
-                  </Button>
-                </Box>
-                {showSuggestions && (
-                  <Paper sx={SuggestionsDropdownSx} elevation={3}>
-                    <List dense disablePadding>
-                      {comboSuggestions.map(suggestion => {
-                        return (
-                          <ListItemButton
-                            key={`${suggestion.category}-${suggestion.behavior}`}
-                            onClick={() =>
-                              handleSuggestionSelect(
-                                suggestion.category,
-                                suggestion.behavior,
-                                suggestion.description
-                              )
-                            }
-                            sx={SuggestionItemSx}
-                          >
-                            <CategoryIcon category={suggestion.category} />
-                            <ListItemText
-                              sx={SuggestionTextSx}
-                              primary={`${t(`categories.${suggestion.category}`)} · ${t(`transactions.${suggestion.behavior}`)}`}
-                              secondary={suggestion.description || undefined}
-                              slotProps={{
-                                primary: { variant: 'body2', fontWeight: 600 },
-                                secondary: {
-                                  variant: 'caption',
-                                  sx: TruncatedTextSx,
-                                },
-                              }}
-                            />
-                            <MoneyText
-                              variant='body2'
-                              amount={debouncedAmount}
-                              type={formData.type}
-                              currency={currency}
-                              sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
-                            />
-                          </ListItemButton>
-                        );
-                      })}
-                    </List>
-                  </Paper>
+                    slotProps={{
+                      htmlInput: {
+                        'aria-label': t('transactions.description'),
+                      },
+                    }}
+                  />
                 )}
-              </Box>
+                {labelled(
+                  t('transactions.amount'),
+                  <Box sx={AmountFieldContainerSx}>
+                    <Box sx={AmountRowSx}>
+                      <AmountInput
+                        value={formData.amount}
+                        currency={currency}
+                        onChange={handleAmountChange}
+                        sx={{ flex: 1 }}
+                      />
+                      <Button
+                        onClick={handleSave}
+                        disabled={
+                          createTransactionMutation.isPending ||
+                          formData.amount <= 0
+                        }
+                      >
+                        {t('common.save')}
+                      </Button>
+                    </Box>
+                    {showSuggestions && (
+                      <Paper sx={SuggestionsDropdownSx} elevation={3}>
+                        <List dense disablePadding>
+                          {comboSuggestions.map(suggestion => {
+                            return (
+                              <ListItemButton
+                                key={`${suggestion.category}-${suggestion.behavior}`}
+                                onClick={() =>
+                                  handleSuggestionSelect(
+                                    suggestion.category,
+                                    suggestion.behavior,
+                                    suggestion.description
+                                  )
+                                }
+                                sx={SuggestionItemSx}
+                              >
+                                <CategoryIcon category={suggestion.category} />
+                                <ListItemText
+                                  sx={SuggestionTextSx}
+                                  primary={`${t(`categories.${suggestion.category}`)} · ${t(`transactions.${suggestion.behavior}`)}`}
+                                  secondary={
+                                    suggestion.description || undefined
+                                  }
+                                  slotProps={{
+                                    primary: {
+                                      variant: 'body2',
+                                      fontWeight: 600,
+                                    },
+                                    secondary: {
+                                      variant: 'caption',
+                                      sx: TruncatedTextSx,
+                                    },
+                                  }}
+                                />
+                                <MoneyText
+                                  variant='body2'
+                                  amount={debouncedAmount}
+                                  type={formData.type}
+                                  currency={currency}
+                                  sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}
+                                />
+                              </ListItemButton>
+                            );
+                          })}
+                        </List>
+                      </Paper>
+                    )}
+                  </Box>
+                )}
+              </>
             )}
           </Box>
           <Box sx={ListColumnSx}>
@@ -339,12 +387,13 @@ export const DailySpendContainer = ({
                 {transactions.map((transaction, index) => (
                   <Box key={transaction.id || index} sx={TransactionItemSx}>
                     <Typography variant='body1' sx={{ fontWeight: 500 }}>
-                      {transaction.category
-                        ? t(`categories.${transaction.category}`)
-                        : t('categories.OTHER')}
+                      {transactionLabel(transaction, assets, t)}
                     </Typography>
                     <MoneyText
-                      amount={transaction.amount || 0}
+                      amount={displayAmount(
+                        transaction,
+                        transaction.currency || displayCurrency
+                      )}
                       type={transaction.type}
                       currency={transaction.currency}
                     />

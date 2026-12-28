@@ -21,6 +21,8 @@ pnpm format:check # Prettier check
 
 `APP_AUTH_URL` — backend base URL (default: `http://localhost:8888`). Set in `.env` or shell environment.
 
+`APP_SYNC_ENABLED` — set to `true` at build time to offer Sync (default: off). Turn it on only once mfex-api has `POST /transactions/sync` and the `SYNC` transaction type. Saved syncs are displayed either way.
+
 ## Architecture
 
 **Budtr is a Module Federation micro-frontend.** It exposes `./App` via `remoteEntry.js` and is designed to be mounted by a shell application. It can also run standalone via `src/bootstrap.tsx`.

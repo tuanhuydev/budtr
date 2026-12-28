@@ -2,6 +2,8 @@ export enum ExpenseType {
   INCOME = 'INCOME',
   EXPENSE = 'EXPENSE',
   TRANSFER = 'TRANSFER',
+  /** Sets an asset to its real balance; never income or spend. */
+  SYNC = 'SYNC',
 }
 
 export enum ExpenseCategory {

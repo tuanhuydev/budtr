@@ -1,31 +1,38 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Box,
-  Button,
   Checkbox,
   FormControlLabel,
   MenuItem,
   SxProps,
-  Typography,
   useMediaQuery,
 } from '@mui/material';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
+import { FormActions } from '@/components/form/FormActions';
 import { FormAmountInput } from '@/components/form/FormAmountInput';
+import { FormField } from '@/components/form/FormField';
 import { FormSelect } from '@/components/form/FormSelect';
 import { FormTextField } from '@/components/form/FormTextField';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { creatableTypes, SYNC_ENABLED } from '@/configs/constants';
 import { PHONE } from '@/configs/theme';
+import { fill } from '@/features/financial-profile/utils/format';
+import { useLastSyncAt } from '@/hooks/api/useTransactions';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
-import { normalizeCurrency } from '@/shared/lib/money';
+import { formatMoney, normalizeCurrency } from '@/shared/lib/money';
 import type { Asset } from '@/types/asset';
 import { ExpenseBehavior } from '@/types/common';
 import { Transaction, ExpenseCategory, ExpenseType } from '@/types/transaction';
 import { getSourceOptions, isIneligibleSource } from '@/utils/assetOptions';
 import { fromDateInput, toDateInput } from '@/utils/formDate';
+import { checkTransferBalance } from '@/utils/transferBalance';
+
+import { MoveRequirements } from './MoveRequirements';
+import { SyncForm } from './SyncForm';
 
 const assetCurrency = (asset: Asset | undefined, fallback: string) =>
   normalizeCurrency(asset?.currency, fallback);
@@ -95,6 +102,10 @@ const getDefaultValues = (tx?: Partial<Transaction>): TransactionFormValues => {
 
 interface TransactionFormProps {
   transaction?: Partial<Transaction>;
+  /** Starting values of a new transaction. */
+  initial?: Partial<Transaction>;
+  /** Inside a narrow container that picks the type itself (Overview). */
+  embedded?: boolean;
   assets: Asset[];
   /** Assets an expense can be paid from. */
   expenseAssets: Asset[];
@@ -106,30 +117,10 @@ interface TransactionFormProps {
   onCancel: () => void;
 }
 
-const FormField = ({
-  htmlFor,
-  label,
-  children,
-}: {
-  htmlFor: string;
-  label: string;
-  children: ReactNode;
-}) => (
-  <Box>
-    <Typography
-      component='label'
-      htmlFor={htmlFor}
-      variant='caption'
-      sx={fieldLabelSx}
-    >
-      {label}
-    </Typography>
-    {children}
-  </Box>
-);
-
 export const TransactionForm = ({
   transaction,
+  initial,
+  embedded = false,
   assets,
   expenseAssets,
   onSave,
@@ -153,23 +144,58 @@ export const TransactionForm = ({
   const isEdit = !!transaction;
   const isPhone = useMediaQuery(PHONE.replace('@media ', ''), { noSsr: true });
 
-  const { control, handleSubmit, reset, setValue, setFocus } =
-    useForm<TransactionFormValues>({
-      resolver: zodResolver(schema),
-      defaultValues: getDefaultValues(transaction),
-    });
-
-  const [type, source, target] = useWatch({
+  const {
     control,
-    name: ['type', 'source', 'target'],
+    handleSubmit,
+    reset,
+    setValue,
+    setFocus,
+    formState: { isSubmitting },
+  } = useForm<TransactionFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: getDefaultValues(transaction ?? initial),
+  });
+
+  const [type, source, target, amount, day] = useWatch({
+    control,
+    name: ['type', 'source', 'target', 'amount', 'createdAt'],
   });
   const isTransfer = type === ExpenseType.TRANSFER;
+  const isSync = type === ExpenseType.SYNC;
   const sourceAsset = assets.find(asset => asset.id === source);
   // The record is in its source asset's currency; without one, keep what an
   // edited record already has, else the display currency.
   const currency = sourceAsset
     ? assetCurrency(sourceAsset, displayCurrency)
     : normalizeCurrency(transaction?.currency, displayCurrency);
+
+  const lastSyncAt = useLastSyncAt(isTransfer ? source : undefined);
+  // Worked out on every render, not in the schema, so it also follows a change
+  // of source or a refreshed balance.
+  const balanceCheck =
+    isTransfer && sourceAsset
+      ? checkTransferBalance({
+          source: sourceAsset,
+          currency,
+          amount: Number(amount),
+          original: transaction,
+          day,
+          lastSyncAt,
+        })
+      : undefined;
+  const exceedsBalance = !!balanceCheck?.exceeds;
+  const balanceMessageKey = balanceCheck?.beforeSync
+    ? 'transactions.beforeLastSync'
+    : !exceedsBalance
+      ? 'transactions.availableBalance'
+      : SYNC_ENABLED
+        ? 'transactions.exceedsBalanceSync'
+        : 'transactions.exceedsBalance';
+  const balanceText = balanceCheck
+    ? fill(t(balanceMessageKey), {
+        balance: formatMoney(balanceCheck.available, currency),
+      })
+    : undefined;
 
   // Without conversion, money can only move between assets of one currency.
   const targetOptions = useMemo(
@@ -238,6 +264,10 @@ export const TransactionForm = ({
   };
 
   const onSubmit = async (values: TransactionFormValues) => {
+    if (exceedsBalance) {
+      setFocus('amount');
+      return;
+    }
     const keepOpen = createAnother && !isEdit;
     const saved = await onSave(buildPayload(values), { keepOpen });
 
@@ -291,48 +321,31 @@ export const TransactionForm = ({
     </Box>
   );
 
-  return (
+  if (transaction?.type === ExpenseType.SYNC) {
+    return (
+      <Box sx={formContainerSx}>
+        <SyncForm
+          transaction={transaction}
+          assets={assets}
+          onSave={onSave}
+          onCancel={onCancel}
+        />
+      </Box>
+    );
+  }
+
+  // A saved transaction cannot be turned into a sync.
+  const typeOptions = isEdit
+    ? creatableTypes.filter(option => option !== ExpenseType.SYNC)
+    : creatableTypes;
+
+  const form = (
     <Box
       component='form'
       noValidate
       onSubmit={handleSubmit(onSubmit)}
-      sx={formContainerSx}
+      sx={embedded ? embeddedFormSx : fieldsSx}
     >
-      <Box sx={fieldRowSx}>
-        <Box sx={fieldRowItemSx}>
-          <FormField htmlFor='type-field' label={t('transactions.type')}>
-            <FormSelect id='type-field' name='type' control={control} fullWidth>
-              {Object.values(ExpenseType).map(type => (
-                <MenuItem key={type} value={type}>
-                  {t(`transactions.${type}`)}
-                </MenuItem>
-              ))}
-            </FormSelect>
-          </FormField>
-        </Box>
-        {!isTransfer && (
-          <Box sx={fieldRowItemSx}>
-            <FormField
-              htmlFor='behavior-field'
-              label={t('transactions.behavior')}
-            >
-              <FormSelect
-                id='behavior-field'
-                name='behavior'
-                control={control}
-                fullWidth
-              >
-                {Object.values(ExpenseBehavior).map(behavior => (
-                  <MenuItem key={behavior} value={behavior}>
-                    {t(`transactions.${behavior}`)}
-                  </MenuItem>
-                ))}
-              </FormSelect>
-            </FormField>
-          </Box>
-        )}
-      </Box>
-
       {!isPhone && sourceAndDate}
 
       <FormField htmlFor='amount-field' label={t('transactions.amount')}>
@@ -341,12 +354,14 @@ export const TransactionForm = ({
           name='amount'
           control={control}
           currency={currency}
+          error={exceedsBalance}
+          helperText={balanceText}
           fullWidth
         />
       </FormField>
 
       {isTransfer ? (
-        <Box sx={transferRowSx}>
+        <Box sx={embedded ? stackedRowSx : transferRowSx}>
           <Box sx={fieldRowItemSx}>
             <FormField
               htmlFor='transfer-source-field'
@@ -437,8 +452,8 @@ export const TransactionForm = ({
         />
       </FormField>
 
-      <Box sx={actionButtonsContainerSx}>
-        {!isEdit && (
+      <FormActions submitting={isSubmitting} onCancel={onCancel}>
+        {!isEdit && !embedded && (
           <FormControlLabel
             sx={createAnotherSx}
             control={
@@ -451,13 +466,76 @@ export const TransactionForm = ({
             label={t('transactions.createAnother')}
           />
         )}
-        <Button type='button' onClick={onCancel} variant='text' color='primary'>
-          {t('common.cancel')}
-        </Button>
-        <Button type='submit' variant='contained' color='primary'>
-          {t('common.save')}
-        </Button>
-      </Box>
+      </FormActions>
+    </Box>
+  );
+
+  // An existing transfer stays editable whatever is missing now.
+  const isNewTransfer =
+    isTransfer && transaction?.type !== ExpenseType.TRANSFER;
+
+  return (
+    <Box sx={embedded ? undefined : formContainerSx}>
+      {!embedded && (
+        <Box sx={fieldRowSx}>
+          <Box sx={fieldRowItemSx}>
+            <FormField htmlFor='type-field' label={t('transactions.type')}>
+              <FormSelect
+                id='type-field'
+                name='type'
+                control={control}
+                fullWidth
+              >
+                {typeOptions.map(type => (
+                  <MenuItem key={type} value={type}>
+                    {t(`transactions.${type}`)}
+                  </MenuItem>
+                ))}
+              </FormSelect>
+            </FormField>
+          </Box>
+          {!isTransfer && !isSync && (
+            <Box sx={fieldRowItemSx}>
+              <FormField
+                htmlFor='behavior-field'
+                label={t('transactions.behavior')}
+              >
+                <FormSelect
+                  id='behavior-field'
+                  name='behavior'
+                  control={control}
+                  fullWidth
+                >
+                  {Object.values(ExpenseBehavior).map(behavior => (
+                    <MenuItem key={behavior} value={behavior}>
+                      {t(`transactions.${behavior}`)}
+                    </MenuItem>
+                  ))}
+                </FormSelect>
+              </FormField>
+            </Box>
+          )}
+        </Box>
+      )}
+
+      {isSync ? (
+        <SyncForm
+          initial={{ source, description: initial?.description }}
+          assets={assets}
+          onSave={onSave}
+          onCancel={onCancel}
+        />
+      ) : isNewTransfer ? (
+        <MoveRequirements
+          type={ExpenseType.TRANSFER}
+          assets={assets}
+          onCancel={onCancel}
+        >
+          {form}
+        </MoveRequirements>
+      ) : (
+        form
+      )}
     </Box>
   );
 };
@@ -467,6 +545,18 @@ const formContainerSx: SxProps = {
   flexDirection: 'column',
   gap: 2,
   mt: 2,
+};
+
+const fieldsSx: SxProps = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 2,
+};
+
+const embeddedFormSx: SxProps = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1.5,
 };
 
 const categoryValueSx: SxProps = {
@@ -488,6 +578,12 @@ const transferRowSx: SxProps = {
   gap: 2,
 };
 
+const stackedRowSx: SxProps = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 2,
+};
+
 const sourceDateSx: SxProps = {
   display: 'flex',
   flexDirection: { xs: 'column', sm: 'row' },
@@ -497,28 +593,6 @@ const sourceDateSx: SxProps = {
 const fieldRowItemSx: SxProps = {
   flex: 1,
   minWidth: 0,
-};
-
-const fieldLabelSx: SxProps = {
-  display: 'block',
-  mb: 0.5,
-  fontWeight: 500,
-  color: 'text.secondary',
-};
-
-const actionButtonsContainerSx: SxProps = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'flex-end',
-  flexWrap: 'wrap',
-  gap: 1,
-  // Stays in view while the dialog scrolls.
-  position: 'sticky',
-  bottom: 0,
-  zIndex: 1,
-  py: 1,
-  mb: -1,
-  bgcolor: 'background.paper',
 };
 
 const createAnotherSx: SxProps = {

@@ -15,6 +15,20 @@ const tx = (
   >[0][number];
 
 describe('summarizeByCurrency', () => {
+  it('skips transfers and syncs', () => {
+    expect(
+      summarizeByCurrency([
+        tx(ExpenseType.TRANSFER, 500, 'VND', 'NONE'),
+        tx(ExpenseType.SYNC, 700, 'VND', 'NONE'),
+      ])
+    ).toEqual([]);
+    const [vnd] = summarizeByCurrency([
+      tx(ExpenseType.EXPENSE, 100, 'VND'),
+      tx(ExpenseType.SYNC, 700, 'VND', 'NONE'),
+    ]);
+    expect(vnd).toMatchObject({ incomeMinor: 0, expenseMinor: 100 });
+  });
+
   it('groups per currency and never adds them together', () => {
     const [vnd, usd] = summarizeByCurrency([
       tx(ExpenseType.INCOME, 20_000_000, 'VND'),

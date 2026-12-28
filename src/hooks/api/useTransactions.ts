@@ -1,18 +1,22 @@
 import {
   keepPreviousData,
+  QueryClient,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 
+import { SYNC_ENABLED } from '../../configs/constants';
 import {
   transactionsApi,
   FetchTransactionsParams,
   FetchTransactionSuggestionsParams,
   TRANSACTION_LIST_FILTER_KEYS,
   CreateTransactionParams,
+  SyncBalanceParams,
   UpdateTransactionParams,
 } from '../../services/api';
+import { ExpenseType } from '../../types/common';
 import { useApiClient } from '../useShellService';
 
 import { FINANCIAL_PROFILE_QUERY_KEY } from './financialProfileKey';
@@ -58,6 +62,17 @@ export const useTransactions = (
   });
 };
 
+/** Everything a saved, changed or deleted transaction can affect. */
+const refreshAfterSave = (queryClient: QueryClient) => {
+  [
+    TRANSACTIONS_QUERY_KEY,
+    STATS_QUERY_KEY,
+    DAILY_SPEND_QUERY_KEY,
+    ASSETS_QUERY_KEY,
+    FINANCIAL_PROFILE_QUERY_KEY,
+  ].forEach(key => queryClient.invalidateQueries({ queryKey: [key] }));
+};
+
 export const useCreateTransaction = () => {
   const apiClient = useApiClient();
   const queryClient = useQueryClient();
@@ -65,16 +80,41 @@ export const useCreateTransaction = () => {
   return useMutation({
     mutationFn: (data: CreateTransactionParams) =>
       transactionsApi.createTransaction(apiClient!, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [STATS_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [DAILY_SPEND_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
-      queryClient.invalidateQueries({
-        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
-      });
-    },
+    onSuccess: () => refreshAfterSave(queryClient),
   });
+};
+
+export const useSyncBalance = () => {
+  const apiClient = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: SyncBalanceParams) =>
+      transactionsApi.syncBalance(apiClient!, data),
+    // Also when nothing was saved: the balance shown here may be out of date.
+    onSuccess: () => refreshAfterSave(queryClient),
+  });
+};
+
+/**
+ * When an asset was last synced. Read from the transaction list (newest first),
+ * as assets do not carry it.
+ */
+export const useLastSyncAt = (assetId: string | undefined) => {
+  const apiClient = useApiClient();
+
+  const { data } = useQuery({
+    queryKey: [TRANSACTIONS_QUERY_KEY, 'lastSync', assetId],
+    queryFn: async () => {
+      const { transactions } = await transactionsApi.fetchTransactions(
+        apiClient!,
+        { type: [ExpenseType.SYNC], source: [assetId!], page: 0, pageSize: 1 }
+      );
+      return transactions[0]?.createdAt ?? null;
+    },
+    enabled: SYNC_ENABLED && !!apiClient && !!assetId,
+  });
+  return data ?? undefined;
 };
 
 export const useUpdateTransaction = () => {
@@ -84,15 +124,7 @@ export const useUpdateTransaction = () => {
   return useMutation({
     mutationFn: (data: UpdateTransactionParams) =>
       transactionsApi.updateTransaction(apiClient!, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [STATS_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [DAILY_SPEND_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
-      queryClient.invalidateQueries({
-        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
-      });
-    },
+    onSuccess: () => refreshAfterSave(queryClient),
   });
 };
 
@@ -115,14 +147,6 @@ export const useDeleteTransaction = () => {
   return useMutation({
     mutationFn: (id: string | number) =>
       transactionsApi.deleteTransaction(apiClient!, id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [STATS_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [DAILY_SPEND_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
-      queryClient.invalidateQueries({
-        queryKey: [FINANCIAL_PROFILE_QUERY_KEY],
-      });
-    },
+    onSuccess: () => refreshAfterSave(queryClient),
   });
 };

@@ -16,13 +16,11 @@ import { PHONE } from '@/configs/theme';
 import { useAssets } from '@/hooks/api/useAssets';
 import {
   useTransactions,
-  useCreateTransaction,
-  useUpdateTransaction,
   useDeleteTransaction,
 } from '@/hooks/api/useTransactions';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
+import { useSaveTransaction } from '@/hooks/useSaveTransaction';
 import { useShellService } from '@/hooks/useShellService';
 import type { ToastService } from '@/types/shell';
 import { Transaction } from '@/types/transaction';
@@ -107,9 +105,7 @@ export const TransactionLanding = () => {
   const { data: assets = [], isLoading: assetsLoading } = useAssets();
   const { data: expenseAssets = [], isLoading: expenseAssetsLoading } =
     useAssets({ expensable: true });
-  const [displayCurrency] = useDisplayCurrency();
-  const createTransactionMutation = useCreateTransaction();
-  const updateTransactionMutation = useUpdateTransaction();
+  const saveTransaction = useSaveTransaction();
   const deleteTransactionMutation = useDeleteTransaction();
 
   const transactions = transactionsData?.transactions ?? [];
@@ -166,43 +162,13 @@ export const TransactionLanding = () => {
     data: Partial<Transaction>,
     options?: { keepOpen?: boolean }
   ): Promise<boolean> => {
-    const isEdit = !!selectedTransaction;
-
-    try {
-      const transactionData = {
-        type: data.type || '',
-        category: data.category || '',
-        amount: data.amount || 0,
-        currency: data.currency || displayCurrency,
-        source: data.source,
-        target: data.target,
-        behavior: data.behavior,
-        description: data.description,
-        createdAt: data.createdAt,
-      };
-
-      if (isEdit) {
-        await updateTransactionMutation.mutateAsync({
-          id: selectedTransaction.id,
-          ...transactionData,
-        });
-      } else {
-        await createTransactionMutation.mutateAsync(transactionData);
-      }
-
-      toast?.success(
-        t(isEdit ? 'transactions.updateSuccess' : 'transactions.createSuccess')
-      );
-      // "Create another" only applies to new transactions; the form resets
-      // itself and the dialog stays open for the next entry.
-      if (!(options?.keepOpen && !isEdit)) handleModalClose();
-      return true;
-    } catch {
-      toast?.error(
-        t(isEdit ? 'transactions.updateFailed' : 'transactions.createFailed')
-      );
-      return false;
+    const saved = await saveTransaction(data, selectedTransaction);
+    // "Create another" only applies to new transactions; the form resets
+    // itself and the dialog stays open for the next entry.
+    if (saved && !(options?.keepOpen && !selectedTransaction)) {
+      handleModalClose();
     }
+    return saved;
   };
 
   const handleDeleteConfirm = async () => {
@@ -281,6 +247,7 @@ export const TransactionLanding = () => {
           <TransactionTable
             transactions={transactions}
             rowCount={rowCount}
+            assets={assets}
             paginationModel={paginationModel}
             onPaginationModelChange={setPaginationModel}
             loading={transactionsFetching}
