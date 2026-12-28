@@ -36,6 +36,7 @@ import { useShellService } from '@/hooks/useShellService';
 import { Asset, AssetType } from '@/types/asset';
 import type { FinancialProfile } from '@/types/financialProfile';
 import type { ToastService } from '@/types/shell';
+import { isBalanceUnchanged } from '@/utils/assetBalance';
 
 import { fill, formatMoney } from '../utils/format';
 import {
@@ -117,7 +118,19 @@ export const NetWorthCard = ({ profile }: NetWorthCardProps) => {
     let saved: Asset;
     try {
       saved = selected
-        ? await updateAsset.mutateAsync({ id: selected.id, ...data })
+        ? await updateAsset.mutateAsync({
+            id: selected.id,
+            ...data,
+            // Left out when untouched: the API rejects a negative balance, and
+            // the one shown here may be older than the saved one.
+            currentBalance: isBalanceUnchanged(
+              data.currentBalance,
+              data.currency,
+              selected
+            )
+              ? undefined
+              : data.currentBalance,
+          })
         : await createAsset.mutateAsync(data);
     } catch {
       toast?.error(t(selected ? 'assets.updateFailed' : 'assets.createFailed'));
