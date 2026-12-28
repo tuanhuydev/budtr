@@ -81,3 +81,8 @@ describe('parseAmount (paste, locale tolerant)', () => {
     expect(parseAmount('.', 'USD')).toBeNull();
   });
 });
+
+it('formatAmount keeps the sign of a negative balance', () => {
+  expect(formatAmount('-500')).toBe('-500');
+  expect(formatAmount('-1234567.5')).toBe('-1,234,567.5');
+});

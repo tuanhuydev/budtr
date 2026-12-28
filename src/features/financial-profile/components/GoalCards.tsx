@@ -1,4 +1,4 @@
-import { Box, LinearProgress, SxProps } from '@mui/material';
+import { Box, LinearProgress } from '@mui/material';
 
 import { WidgetCard } from '@/components/ui/WidgetCard';
 import { useBudtrTranslation } from '@/hooks/useI18n';
@@ -11,6 +11,7 @@ import type {
 import { fill, formatMoney, formatMonths } from '../utils/format';
 import { toPercent } from '../utils/formValues';
 
+import { EmergencyBar } from './EmergencyBar';
 import { BigNumber, EditButton, Hint, Line } from './shared';
 
 interface FreedomCardProps {
@@ -87,9 +88,6 @@ export const FreedomCard = ({
   );
 };
 
-/** The bar ends at 12 months; marks sit at the 3 and 6 month thresholds. */
-const SCALE_MONTHS = 12;
-
 interface EmergencyCardProps {
   profile: FinancialProfile;
   health?: ProfileHealth;
@@ -121,27 +119,7 @@ export const EmergencyCard = ({
           ? '—'
           : `${formatMonths(months)} ${t('profile.months')}`}
       </BigNumber>
-      <Box sx={BarSx}>
-        <LinearProgress
-          variant='determinate'
-          aria-label={t('profile.emergencyFund')}
-          value={Math.min(((months ?? 0) / SCALE_MONTHS) * 100, 100)}
-          color={
-            status === 'green'
-              ? 'success'
-              : status === 'yellow'
-                ? 'warning'
-                : 'error'
-          }
-          sx={{ height: 8, borderRadius: 1 }}
-        />
-        {[3, 6].map(mark => (
-          <Box
-            key={mark}
-            sx={{ ...MarkSx, left: `${(mark / SCALE_MONTHS) * 100}%` }}
-          />
-        ))}
-      </Box>
+      <EmergencyBar months={months} status={status} />
       <Hint>{t('profile.emergencyHint')}</Hint>
       <Box sx={{ mt: 1 }}>
         {chosen.map(asset => (
@@ -165,13 +143,4 @@ export const EmergencyCard = ({
       </Box>
     </WidgetCard>
   );
-};
-
-const BarSx: SxProps = { position: 'relative', my: 1 };
-const MarkSx: SxProps = {
-  position: 'absolute',
-  top: -3,
-  bottom: -3,
-  width: '2px',
-  bgcolor: 'text.secondary',
 };

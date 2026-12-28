@@ -2,6 +2,7 @@ import { Box, TextField, SxProps } from '@mui/material';
 import { useCallback, useState } from 'react';
 
 import { useBudtrTranslation } from '../hooks/useI18n';
+import { parseDateInput } from '../utils/formDate';
 
 export interface DateRange {
   startDate: Date | null;
@@ -31,7 +32,7 @@ export const DateRangePicker = ({
 
   const handleStartDateChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const newDate = event.target.value ? new Date(event.target.value) : null;
+      const newDate = parseDateInput(event.target.value);
       const newRange = { ...dateRange, startDate: newDate };
       if (!value) {
         setInternalValue(newRange);
@@ -43,7 +44,7 @@ export const DateRangePicker = ({
 
   const handleEndDateChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const newDate = event.target.value ? new Date(event.target.value) : null;
+      const newDate = parseDateInput(event.target.value);
       const newRange = { ...dateRange, endDate: newDate };
 
       if (!value) {

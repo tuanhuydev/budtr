@@ -137,7 +137,8 @@ export interface FetchAssetsParams {
   expensable?: boolean;
 }
 
-export interface UpdateAssetParams extends CreateAssetParams {
+/** The API patches only the fields it is given. */
+export interface UpdateAssetParams extends Partial<CreateAssetParams> {
   id: string | number;
 }
 

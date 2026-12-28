@@ -17,6 +17,7 @@ import {
   AssetGroup,
   AssetType,
 } from '@/types/asset';
+import { isValidBalance } from '@/utils/assetBalance';
 import {
   isExpensableByDefault,
   joinAssetType,
@@ -42,7 +43,9 @@ const buildSchema = (
     balanceInvalid: string;
   },
   /** Group of the asset being edited, which may stay unclassified. */
-  legacyGroup: string
+  legacyGroup: string,
+  /** The asset being edited, whose negative balance may stay as it is. */
+  asset?: Asset | null
 ) =>
   z
     .object({
@@ -54,17 +57,18 @@ const buildSchema = (
           msgs.typeRequired
         ),
       subType: z.string(),
-      currentBalance: z
-        .string()
-        .min(1, msgs.balanceInvalid)
-        .refine(
-          v => !Number.isNaN(Number(v)) && Number(v) > 0,
-          msgs.balanceInvalid
-        ),
+      currentBalance: z.string(),
       currency: z.string(),
       expensable: z.boolean(),
     })
-    .superRefine(({ group, subType }, ctx) => {
+    .superRefine(({ group, subType, currentBalance, currency }, ctx) => {
+      if (!isValidBalance(currentBalance, currency, asset)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['currentBalance'],
+          message: msgs.balanceInvalid,
+        });
+      }
       if (needsSubType(group) && !subType && group !== legacyGroup) {
         ctx.addIssue({
           code: 'custom',
@@ -86,7 +90,8 @@ export type AssetSaveData = {
 
 interface AssetFormProps {
   asset?: Asset | null;
-  onSave: (data: AssetSaveData) => void;
+  /** Save stays disabled until this settles. */
+  onSave: (data: AssetSaveData) => Promise<void>;
   onCancel: () => void;
   /** Extra fields shown above the buttons, given the type picked so far. */
   extra?: (type: AssetType) => ReactNode;
@@ -112,12 +117,18 @@ export const AssetForm = ({
           typeRequired: t('assets.typeRequired'),
           balanceInvalid: t('assets.currentBalanceInvalid'),
         },
-        legacyGroup
+        legacyGroup,
+        asset
       ),
-    [t, legacyGroup]
+    [t, legacyGroup, asset]
   );
 
-  const { control, handleSubmit, setValue } = useForm<AssetFormValues>({
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { isSubmitting },
+  } = useForm<AssetFormValues>({
     resolver: zodResolver(schema),
     defaultValues: getDefaultValues(asset, displayCurrency),
   });
@@ -140,8 +151,8 @@ export const AssetForm = ({
     }
   }, [asset, type, setValue]);
 
-  const onSubmit = (values: AssetFormValues) => {
-    onSave({
+  const onSubmit = async (values: AssetFormValues) => {
+    await onSave({
       name: values.name.trim(),
       type: joinAssetType(values.group, values.subType),
       currentBalance: Number(values.currentBalance),
@@ -236,7 +247,7 @@ export const AssetForm = ({
         <Button variant='text' color='primary' type='button' onClick={onCancel}>
           {t('common.cancel')}
         </Button>
-        <Button type='submit' variant='contained'>
+        <Button type='submit' variant='contained' disabled={isSubmitting}>
           {t('common.save')}
         </Button>
       </Box>

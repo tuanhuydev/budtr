@@ -32,6 +32,7 @@ import { toDateInput } from '@/utils/formDate';
 import { checkTransferBalance } from '@/utils/transferBalance';
 
 import { buildTransactionPayload } from '../utils/buildTransactionPayload';
+import { keptForNext } from '../utils/keptForNext';
 
 import { MoveRequirements } from './MoveRequirements';
 import { SyncForm } from './SyncForm';
@@ -243,10 +244,14 @@ export const TransactionForm = ({
       { keepOpen }
     );
 
-    // Only clear the form once the save succeeded, so a failed save keeps the
-    // user's input.
+    // Only start the next entry once the save succeeded, so a failed save keeps
+    // the user's input.
     if (saved && keepOpen) {
-      reset(getDefaultValues());
+      reset(
+        { ...getDefaultValues(), ...keptForNext(values) },
+        // Without the refs, setFocus right after a reset does nothing.
+        { keepFieldsRef: true }
+      );
       setFocus('amount');
     }
   };
