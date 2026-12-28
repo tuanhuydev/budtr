@@ -1,8 +1,10 @@
 import { DropdownOption, ExpenseCategory, ExpenseType } from '../types/common';
 
-export const transactionOptions: Array<DropdownOption<ExpenseType>> = [
-  { label: 'Income', value: ExpenseType.INCOME },
-  { label: 'Expense', value: ExpenseType.EXPENSE },
+/** Types a new transaction can have, in the form and the Daily Spends widget. */
+export const creatableTypes: ExpenseType[] = [
+  ExpenseType.INCOME,
+  ExpenseType.EXPENSE,
+  ExpenseType.TRANSFER,
 ];
 
 export const categoryOptions: Array<DropdownOption<ExpenseCategory>> = [

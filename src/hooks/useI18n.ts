@@ -126,6 +126,16 @@ const budtrTranslations = {
       targetRequired: 'Select a target asset',
       sameAssetError: 'Source and target must be different',
       sameCurrencyHint: 'Only assets with the same currency can be selected',
+      availableBalance: 'Available balance: {balance}',
+      exceedsBalance: 'More than the available balance ({balance})',
+      unknownAsset: 'Unknown asset',
+      transferNeeds: 'Before you can make a transfer',
+      needProfile: 'Set up and save your financial profile.',
+      needTwoAssets:
+        'Add at least 2 assets in the same currency. You have {count}.',
+      needSameCurrency:
+        'Your assets are all in different currencies ({currencies}). Add another asset in one of them.',
+      goToProfile: 'Go to Financial Profile',
       FIXED: 'Fixed',
       VARIABLE: 'Variable',
       title: 'Transactions Table',
@@ -529,6 +539,16 @@ const budtrTranslations = {
       targetRequired: 'Chọn nguồn nhận',
       sameAssetError: 'Nguồn gửi và nguồn nhận phải khác nhau',
       sameCurrencyHint: 'Chỉ có thể chọn nguồn cùng loại tiền tệ',
+      availableBalance: 'Số dư khả dụng: {balance}',
+      exceedsBalance: 'Vượt quá số dư khả dụng ({balance})',
+      unknownAsset: 'Tài sản không xác định',
+      transferNeeds: 'Cần có trước khi chuyển khoản',
+      needProfile: 'Thiết lập và lưu hồ sơ tài chính.',
+      needTwoAssets:
+        'Thêm ít nhất 2 tài sản cùng loại tiền tệ. Bạn đang có {count}.',
+      needSameCurrency:
+        'Các tài sản của bạn đều khác loại tiền tệ ({currencies}). Hãy thêm một tài sản cùng loại với một trong số đó.',
+      goToProfile: 'Đến Hồ sơ tài chính',
       FIXED: 'Cố định',
       VARIABLE: 'Đột xuất',
       title: 'Bảng giao dịch',

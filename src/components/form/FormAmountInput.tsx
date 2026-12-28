@@ -25,6 +25,7 @@ export const FormAmountInput = <T extends FieldValues>({
   control,
   rules,
   helperText,
+  error,
   ...rest
 }: FormAmountInputProps<T>) => (
   <Controller
@@ -37,7 +38,8 @@ export const FormAmountInput = <T extends FieldValues>({
         value={field.value ?? ''}
         onChange={e => field.onChange(e.target.value)}
         onBlur={field.onBlur}
-        error={!!fieldState.error}
+        inputRef={field.ref}
+        error={!!fieldState.error || error}
         helperText={fieldState.error?.message ?? helperText}
       />
     )}

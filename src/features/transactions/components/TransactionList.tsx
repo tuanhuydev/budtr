@@ -2,15 +2,15 @@ import { Box, ButtonBase, Button, SxProps, Typography } from '@mui/material';
 import { format, isToday } from 'date-fns';
 import { useMemo } from 'react';
 
-import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { TransactionIcon } from '@/components/ui/TransactionIcon';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useBudtrTranslation } from '@/hooks/useI18n';
 import { formatMinor } from '@/shared/lib/money';
 import type { Asset } from '@/types/asset';
-import { ExpenseType } from '@/types/common';
 import { Transaction } from '@/types/transaction';
 import { formatTransactionAmount } from '@/utils/transactionFormatter';
+import { isMoveType, transactionLabel } from '@/utils/transactionLabel';
 import { summarizeByCurrency } from '@/utils/transactionTotals';
 
 interface TransactionListProps {
@@ -99,17 +99,17 @@ export const TransactionList = ({
               tx.type,
               tx.currency || displayCurrency
             );
-            const detail =
-              tx.description || assets.find(a => a.id === tx.source)?.name;
-            const category = tx.category || 'OTHER';
+            const detail = isMoveType(tx.type)
+              ? [t(`transactions.${tx.type}`), tx.description]
+                  .filter(Boolean)
+                  .join(' · ')
+              : tx.description || assets.find(a => a.id === tx.source)?.name;
             return (
               <ButtonBase key={tx.id} sx={RowSx} onClick={() => onSelect(tx)}>
-                <CategoryIcon category={category} />
+                <TransactionIcon transaction={tx} />
                 <Box sx={RowTextSx}>
                   <Typography variant='body2' noWrap>
-                    {tx.type === ExpenseType.TRANSFER
-                      ? t('transactions.TRANSFER')
-                      : t(`categories.${category}`)}
+                    {transactionLabel(tx, assets, t)}
                   </Typography>
                   {detail ? (
                     <Typography variant='caption' color='text.secondary' noWrap>
