@@ -242,6 +242,8 @@ const StripSx: SxProps = {
   justifyContent: 'flex-end',
   gap: 1.5,
   minHeight: 32,
+  // Fixed, so a fallback glyph such as ₫ cannot make one item taller.
+  lineHeight: '20px',
   whiteSpace: 'nowrap',
   overflow: 'hidden',
 };

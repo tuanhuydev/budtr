@@ -32,4 +32,9 @@ export const DisplayCurrencySelect = () => {
   );
 };
 
-const SelectSx: SxProps = { fontSize: 12, color: 'text.secondary' };
+const SelectSx: SxProps = {
+  fontSize: 12,
+  color: 'text.secondary',
+  // MUI pads the text 1px above and 5px below, which lifts it off centre.
+  '& .MuiSelect-select': { py: '3px' },
+};
