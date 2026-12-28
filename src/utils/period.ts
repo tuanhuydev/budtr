@@ -30,8 +30,8 @@ export const getPeriodRange = (
       return { start: startOfYear(today), end: endOfYear(today) };
     case 'custom':
       return {
-        start: custom?.startDate || startOfDay(today),
-        end: custom?.endDate || endOfDay(today),
+        start: startOfDay(custom?.startDate || today),
+        end: endOfDay(custom?.endDate || today),
       };
     case 'today':
     default:
