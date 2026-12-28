@@ -21,6 +21,7 @@ import { useApiClient } from '../useShellService';
 
 import { FINANCIAL_PROFILE_QUERY_KEY } from './financialProfileKey';
 import { ASSETS_QUERY_KEY } from './useAssets';
+import { CHARTS_QUERY_KEY } from './useCharts';
 import { DAILY_SPEND_QUERY_KEY } from './useDailySpend';
 import { STATS_QUERY_KEY } from './useStats';
 
@@ -63,10 +64,11 @@ export const useTransactions = (
 };
 
 /** Everything a saved, changed or deleted transaction can affect. */
-const refreshAfterSave = (queryClient: QueryClient) => {
+export const refreshAfterSave = (queryClient: QueryClient) => {
   [
     TRANSACTIONS_QUERY_KEY,
     STATS_QUERY_KEY,
+    CHARTS_QUERY_KEY,
     DAILY_SPEND_QUERY_KEY,
     ASSETS_QUERY_KEY,
     FINANCIAL_PROFILE_QUERY_KEY,
