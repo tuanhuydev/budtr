@@ -29,7 +29,6 @@ import { PeriodButton } from './components/PeriodButton';
 import { TransactionFormDialog } from './components/TransactionFormDialog';
 import { TransactionList } from './components/TransactionList';
 import { TransactionQueryInput } from './components/TransactionQueryInput';
-import { TransactionSummary } from './components/TransactionSummary';
 import { TransactionTable } from './components/TransactionTable';
 import { defaultDateTokens } from './utils/defaultDateTokens';
 import { parseTransactionQuery } from './utils/parseTransactionQuery';
@@ -253,7 +252,6 @@ export const TransactionLanding = () => {
             loading={transactionsFetching}
             onMenuClick={handleMenuClick}
           />
-          <TransactionSummary transactions={transactions} />
         </Box>
       )}
 
