@@ -1,7 +1,6 @@
 import { defineConfig } from '@rsbuild/core';
 import { pluginBabel } from '@rsbuild/plugin-babel';
 import { pluginReact } from '@rsbuild/plugin-react';
-import { pluginSvgr } from '@rsbuild/plugin-svgr';
 
 export default defineConfig({
   plugins: [
@@ -13,11 +12,6 @@ export default defineConfig({
       exclude: /\.test\.ts$/,
       babelLoaderOptions(opts) {
         opts.plugins?.unshift('babel-plugin-react-compiler');
-      },
-    }),
-    pluginSvgr({
-      svgrOptions: {
-        exportType: 'default',
       },
     }),
   ],
@@ -109,14 +103,6 @@ export default defineConfig({
     rspack: {
       resolve: {
         extensions: ['.ts', '.tsx', '.js', '.jsx'],
-      },
-      module: {
-        rules: [
-          {
-            test: /\.svg$/,
-            type: 'javascript/auto',
-          },
-        ],
       },
     },
   },
